@@ -6,6 +6,8 @@ import type { Control } from "../core/tool";
 
 export const MAX_LINK = 8192;
 
+export class ShareError extends Error {}
+
 export interface ToolState { v: 1; t: string; m?: string; o?: Record<string, string | number | boolean>; i?: string; s?: string }
 export interface PipeState { v: 1; p: { op: string; o?: Record<string, string | number | boolean> }[]; i?: string }
 
@@ -22,13 +24,34 @@ export async function encode(state: ToolState | PipeState): Promise<string> {
   return toBase64(await pipeThrough(json, new CompressionStream("deflate-raw")), true);
 }
 
+/** Largest decompressed link Collet reads. A crafted link could otherwise inflate to gigabytes and hang the tab. */
+export const MAX_DECODED = 2 * 1024 * 1024;
+
 export async function decode(s: string): Promise<unknown> {
-  const bytes = fromBase64(s);
-  const json = await pipeThrough(bytes, new DecompressionStream("deflate-raw"));
+  if (s.length > MAX_LINK * 2) throw new ShareError("This link is too long to be one Collet made.");
+  const ds = new DecompressionStream("deflate-raw");
+  const w = ds.writable.getWriter();
+  w.write(fromBase64(s) as BufferSource).catch(() => {});
+  w.close().catch(() => {});
+  const reader = ds.readable.getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_DECODED) {
+      void reader.cancel().catch(() => {});
+      throw new ShareError("This link unpacks to more than 2 MB, more than any Collet link holds, so nothing from it was loaded.");
+    }
+    parts.push(value);
+  }
+  const json = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) (json.set(p, at), (at += p.length));
   return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(json));
 }
 
-export class ShareError extends Error {}
 
 /** Keeps only options the tool defines, with values of the right type; drops secrets. Reports what it dropped. */
 export function cleanOptions(controls: Control[], o: unknown, dropped: string[]): Record<string, string | number | boolean> {
@@ -58,7 +81,8 @@ export async function readToolState(hash: string, tool: { id: string; options: C
   let raw: unknown;
   try {
     raw = await decode(m[1]);
-  } catch {
+  } catch (e) {
+    if (e instanceof ShareError) throw e;
     throw new ShareError("This link is damaged or incomplete, so nothing from it was loaded.");
   }
   const st = raw as Partial<ToolState>;

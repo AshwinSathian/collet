@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encode, readToolState, ShareError, type ToolState } from "../../src/app/share";
+import { decode, encode, MAX_LINK, readToolState, ShareError, type ToolState } from "../../src/app/share";
 import type { Control } from "../../src/core/tool";
 
 const tool = {
@@ -23,6 +23,19 @@ describe("share links", () => {
     const r = await readToolState(`#s=${s}`, tool);
     expect(r?.opts).toEqual({});
     expect(r?.dropped.sort()).toEqual(["alg", "evil", "key", "n"]);
+  });
+  it("refuses a link that unpacks past the cap without reading it all", async () => {
+    // 50 MB of one repeated character compresses to about 50 KB; build the fragment from it directly.
+    const bomb = new Blob([new Uint8Array(50 * 1024 * 1024).fill(32)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    const bytes = new Uint8Array(await new Response(bomb).arrayBuffer());
+    const frag = Buffer.from(bytes).toString("base64url");
+    expect(frag.length).toBeLessThan(MAX_LINK * 20);
+    await expect(decode(frag)).rejects.toThrow(frag.length > MAX_LINK * 2 ? "too long" : "more than 2 MB");
+    // A small bomb that fits the length limit still stops at the size cap.
+    const small = new Blob([new Uint8Array(3 * 1024 * 1024).fill(32)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    const sf = Buffer.from(new Uint8Array(await new Response(small).arrayBuffer())).toString("base64url");
+    expect(sf.length).toBeLessThanOrEqual(MAX_LINK * 2);
+    await expect(readToolState(`#s=${sf}`, tool)).rejects.toThrow("more than 2 MB");
   });
   it("refuses damaged links and links for another tool", async () => {
     await expect(readToolState("#s=AAAA", tool)).rejects.toBeInstanceOf(ShareError);
