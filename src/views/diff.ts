@@ -2,7 +2,6 @@ import type { BenchApi } from "../app/workbench";
 import { renderStatus } from "../app/workbench";
 import { announce, button, copyText, debounce, download, h, sampleBtn, textPane } from "../app/kit";
 import type { Block, PatchView, Seg, TextDiffView } from "../ops/diff";
-import css from "../styles/views/diff.css?url";
 
 const RIGHT_SAMPLE = `server {
     listen 80;
@@ -20,13 +19,6 @@ const MAX_ROWS = 4000;
 const looksLikePatch = (t: string) => /^(diff --git |--- .*\n\+\+\+ )/.test(t.trimStart()) && /^@@ /m.test(t);
 
 export default function mount({ tool, runner, view, readOpts, onOptions }: BenchApi) {
-  // Loaded here rather than imported, so this view's styles reach only this page.
-  const sheet = h("link", { rel: "stylesheet", href: css });
-  view.style.visibility = "hidden";
-  const reveal = () => view.style.removeProperty("visibility");
-  sheet.addEventListener("load", reveal);
-  sheet.addEventListener("error", reveal);
-  document.head.append(sheet);
   const names = { a: "left", b: "right" };
   const openBtn = (side: "a" | "b") => {
     const input = h("input", { type: "file", hidden: true });

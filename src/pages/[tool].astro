@@ -2,7 +2,7 @@
 import { marked } from "marked";
 import App from "../layouts/App.astro";
 import { TOOLS, byId, clientTool } from "../data/tools";
-import { GROUPS, type Tool } from "../core/tool";
+import { GROUPS, type Tool, applies } from "../core/tool";
 import { SITE } from "../data/site";
 
 export function getStaticPaths() {
@@ -39,9 +39,9 @@ const ld = {
     },
   ],
 };
-const whenAttr = (c: Tool["options"][number]) => (c.when?.mode ? c.when.mode.join(" ") : undefined);
-const firstMode = tool.modes[0]?.id;
-const hiddenFor = (c: Tool["options"][number]) => (c.when?.mode ? !c.when.mode.includes(firstMode) : false);
+const whenAttr = (c: Tool["options"][number]) => (c.when ? JSON.stringify(c.when) : undefined);
+const initial = { mode: tool.modes[0]?.id, ...Object.fromEntries(tool.options.map((c) => [c.id, c.default])) };
+const hiddenFor = (c: Tool["options"][number]) => !applies(c, initial);
 ---
 <App title={`${tool.title} | Collet`} description={tool.description} path={path} current={tool.id}>
   <Fragment slot="head">
@@ -66,7 +66,7 @@ const hiddenFor = (c: Tool["options"][number]) => (c.when?.mode ? !c.when.mode.i
           </div>
         )}
         {tool.options.map((c) => (
-          <label class="opt" data-when={whenAttr(c)} hidden={hiddenFor(c)}>
+          <label class="opt" data-when={whenAttr(c)} hidden={hiddenFor(c)} title={c.help} aria-describedby={c.help ? `help-${c.id}` : undefined}>
             {c.type === "toggle" ? (
               <>
                 <input type="checkbox" name={c.id} checked={c.default === true} />
@@ -86,6 +86,7 @@ const hiddenFor = (c: Tool["options"][number]) => (c.when?.mode ? !c.when.mode.i
                 )}
               </>
             )}
+            {c.help && <span class="sr-only" id={`help-${c.id}`}>{c.help}</span>}
           </label>
         ))}
       </form>

@@ -1,4 +1,4 @@
-import type { Control } from "../core/tool";
+import { applies, type Control } from "../core/tool";
 import type { Opts, Result } from "../core/types";
 import { bytesLabel } from "../core/types";
 import { Runner } from "../engine/client";
@@ -37,8 +37,10 @@ function add(id: string, mode?: string, values?: Record<string, string | number 
 
 function control(s: Step, c: Control) {
   const mode = s.mode;
-  if (c.when?.mode && !c.when.mode.includes(mode)) return null;
-  const set = (v: string | number | boolean) => (s.values[c.id] = v);
+  if (!applies(c, { ...s.values, mode })) return null;
+  // Other options may depend on this one, so redraw the steps when it changes.
+  const drives = s.tool.options.some((x) => x.when && c.id in x.when);
+  const set = (v: string | number | boolean) => ((s.values[c.id] = v), drives && render());
   if (c.type === "toggle") {
     const el = h("input", { type: "checkbox", checked: s.values[c.id] === true, onchange: (e: Event) => set((e.target as HTMLInputElement).checked) });
     return h("label", { class: "opt" }, el, h("span", {}, c.label));
@@ -95,11 +97,12 @@ function remove(i: number) {
 async function run() {
   if (!steps.length) return announce("Add a step first.");
   let data: string | Uint8Array = input.value;
-  status.textContent = "Running…";
+  status.replaceChildren("Running… ", h("button", { class: "btn quiet", type: "button", onclick: () => { runner.cancel(); status.textContent = "Cancelled."; } }, "Cancel"));
   for (const [i, s] of steps.entries()) {
     const m = s.tool.modes.find((x) => x.id === s.mode)!;
     const started = performance.now();
-    const r: Result | null = await runner.run(m.op, data, { ...s.values, mode: s.mode } as Opts);
+    // A step that runs as you type in its own tool gets a time limit here too, so a link with a runaway regex cannot hang the worker.
+    const r: Result | null = await runner.run(m.op, data, { ...s.values, mode: s.mode } as Opts, { timeout: m.cost === "run" ? 0 : 10_000 });
     if (!r) return;
     renderStatusLite(s.status!, r, performance.now() - started);
     if (!r.ok) {

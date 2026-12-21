@@ -1,7 +1,7 @@
 import type { Data, Result } from "../core/types";
-import { BUSY_AFTER, DEBOUNCE_FROM, LIVE_LIMIT, OUT_PREVIEW, readOpts, renderStatus, restoreOptions, runner, saveOptions, setOpts, tool } from "./workbench";
+import { BUSY_AFTER, DEBOUNCE_FROM, LIVE_LIMIT, OUT_PREVIEW, readOpts, renderStatus, restoreOptions, runner, saveOptions, setOpts, syncWhen, tool } from "./workbench";
 import { paint } from "./highlight";
-import { $, activated, announce, copyText, download, h } from "./ui";
+import { $, activated, announce, copyText, download, h, loadFailed } from "./ui";
 import { bytesLabel } from "../core/types";
 import * as store from "./store";
 
@@ -241,7 +241,7 @@ export function start() {
   second?.addEventListener("input", schedule);
   form.addEventListener("input", () => {
     saveOptions();
-    for (const el of form.querySelectorAll<HTMLElement>("[data-when]")) el.hidden = !el.dataset.when!.split(" ").includes(String(readOpts().mode));
+    syncWhen();
     if (!needsRun()) schedule();
     else {
       showMode();
@@ -315,13 +315,14 @@ export function start() {
   initSplit();
   // Wired here, not in opextras, so a click before that module loads still works.
   const extras = () => import("./opextras");
-  for (const id of ["share", "m-share"]) $(id)!.addEventListener("click", () => void extras().then((m) => m.openShare()));
-  $("then")!.addEventListener("click", () => void extras().then((m) => m.sendOn()));
+  for (const id of ["share", "m-share"]) $(id)!.addEventListener("click", () => void extras().then((m) => m.openShare(), loadFailed));
+  $("then")!.addEventListener("click", () => void extras().then((m) => m.sendOn(), loadFailed));
   document.documentElement.dataset.ready = ""; // the controls work from here on; page tests wait for it
   activated().then(async () => {
     store.touchRecent(tool.id);
     restoreOptions();
-    if (await (await extras()).arrive()) return;
+    // Without opextras a share link or carried value is not applied; the saved input still loads.
+    if (await extras().then((m) => m.arrive(), () => false)) return;
     const saved = store.loadInput(tool.id);
     if (saved && !input.value) input.value = saved;
     if (input.value || mode().noInput) onInput();

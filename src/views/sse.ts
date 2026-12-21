@@ -2,7 +2,6 @@ import type { BenchApi } from "../app/workbench";
 import { renderStatus, store } from "../app/workbench";
 import { announce, button, copyText, debounce, dl, h, paint, sampleBtn, section, textPane } from "../app/kit";
 import type { LlmResult, Parsed } from "../ops/sse";
-import "../styles/views/sse.css";
 
 const ROWS = 1000;
 

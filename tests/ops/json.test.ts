@@ -53,3 +53,13 @@ describe("json.format", () => {
     expect(!r.ok && r.error.message).toBe("Nested deeper than 1000 levels");
   });
 });
+
+describe("toValue", () => {
+  it("keeps a __proto__ key as data", async () => {
+    const { parse, toValue } = await import("../../src/core/jsonast");
+    const v = toValue(parse('{"__proto__":{"polluted":1},"a":2}').root) as Record<string, unknown>;
+    expect(Object.getPrototypeOf(v)).toBe(Object.prototype);
+    expect((v as { polluted?: number }).polluted).toBeUndefined();
+    expect(Object.keys(v)).toEqual(["__proto__", "a"]);
+  });
+});

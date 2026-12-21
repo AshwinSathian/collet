@@ -3,7 +3,6 @@ import { renderStatus } from "../app/workbench";
 import { announce, button, copyText, debounce, h, sampleBtn, textPane } from "../app/kit";
 import { bytesLabel, type Data, type Result } from "../core/types";
 import { jqPath, jsonPath, pathOf, valueText, type JsonIndex } from "../ops/json-viewer";
-import css from "../styles/views/json-viewer.css?url";
 
 const ROW = 24;
 /** Browsers cap element height (Firefox near 17.9 million px); past this the scroll position is scaled. */
@@ -12,13 +11,6 @@ const MAX_MATCHES = 10_000;
 const PASTE_LIMIT = 2_000_000;
 
 export default function mount({ tool, runner, view }: BenchApi) {
-  // Loaded here rather than imported, so this view's styles reach only this page.
-  const sheet = h("link", { rel: "stylesheet", href: css });
-  view.style.visibility = "hidden";
-  const reveal = () => view.style.removeProperty("visibility");
-  sheet.addEventListener("load", reveal);
-  sheet.addEventListener("error", reveal);
-  document.head.append(sheet);
   const fileInput = h("input", { type: "file", accept: tool.accept, hidden: true });
   const input = textPane({
     label: "JSON",

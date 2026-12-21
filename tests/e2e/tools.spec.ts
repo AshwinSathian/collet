@@ -11,7 +11,9 @@ for (const tool of TOOLS) {
       await expect(page.locator("#view")).toContainText(tool.check, { timeout: 15_000 });
       return;
     }
-    await page.locator("#sample").click();
+    // A tool that takes no input has no Sample button; Run produces its output.
+    if (await page.locator("#sample").isVisible()) await page.locator("#sample").click();
+    else await page.locator("#run").click();
     await expect(page.locator("#out")).toContainText(tool.check, { timeout: 15_000 });
   });
 }

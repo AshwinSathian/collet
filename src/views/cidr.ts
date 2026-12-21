@@ -3,7 +3,6 @@ import type { CidrView } from "../ops/cidr";
 import type { Result } from "../core/types";
 import { debounce, dl, h, sampleBtn, section, table, textPane } from "../app/kit";
 import { renderStatus } from "../app/workbench";
-import "../styles/views/cidr.css";
 
 export default function mount({ tool, runner, view, readOpts, onOptions }: BenchApi) {
   const input = textPane({ label: tool.inputLabel ?? "Block", placeholder: "10.0.0.0/8, 2001:db8::/32 or 192.168.1.0 255.255.255.0", rows: 3, onInput: () => schedule(), actions: [sampleBtn(() => { input.area.value = tool.sample; void run(); })] });

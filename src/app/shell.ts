@@ -1,4 +1,4 @@
-import { $, isMac } from "./ui";
+import { $, isMac, loadFailed } from "./ui";
 
 // Chrome shared by every page: shortcut labels, the tools list, the palette and the Local panel.
 
@@ -40,7 +40,10 @@ drawer.addEventListener("click", (e) => {
 let palette: Promise<typeof import("./palette")> | null = null;
 const openPalette = (query = "") => {
   palette ??= import("./palette");
-  void palette.then((m) => m.open(query));
+  palette.then(
+    (m) => m.open(query),
+    () => ((palette = null), loadFailed()),
+  );
 };
 $("open-palette")!.addEventListener("click", () => openPalette());
 document.addEventListener("keydown", (e) => {
@@ -52,8 +55,9 @@ document.addEventListener("keydown", (e) => {
 const q = new URLSearchParams(location.search).get("q");
 if (q) openPalette(q);
 
-$("local-btn")!.addEventListener("click", () => void import("./local").then((m) => m.open()));
+$("local-btn")!.addEventListener("click", () => void import("./local").then((m) => m.open(), loadFailed));
 
 if ("serviceWorker" in navigator && !import.meta.env.DEV) {
-  void import("./tt").then(({ scriptURL }) => navigator.serviceWorker.register(scriptURL("/sw.js"), { scope: "/" }).catch(() => {}));
+  // Offline support is optional; a failure here only means the next visit is not cached.
+  void import("./tt").then(({ scriptURL }) => navigator.serviceWorker.register(scriptURL("/sw.js"), { scope: "/" })).catch(() => {});
 }

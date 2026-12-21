@@ -3,7 +3,6 @@ import { renderStatus } from "../app/workbench";
 import { announce, button, copyText, debounce, dl, h, sampleBtn, section, table, textPane } from "../app/kit";
 import type { Point, UnicodeView, Warning } from "../ops/unicode";
 import { stripHidden } from "../ops/unicode";
-import "../styles/views/unicode.css";
 
 export default function mount(api: BenchApi) {
   const { tool, runner, view } = api;

@@ -2,7 +2,6 @@ import type { BenchApi } from "../app/workbench";
 import { renderStatus, store } from "../app/workbench";
 import { announce, button, copyText, debounce, h, sampleBtn, section, textPane } from "../app/kit";
 import type { Flag, HeadersView } from "../ops/headers";
-import "../styles/views/headers.css";
 
 const LABEL = { bad: "Problem", warn: "Check", info: "Note" } as const;
 

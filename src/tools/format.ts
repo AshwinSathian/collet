@@ -16,7 +16,7 @@ export default defineTool({
     { id: "indent", label: "Indent", type: "select", choices: [["2", "2 spaces"], ["4", "4 spaces"], ["tab", "Tab"]], default: "2", remember: true },
     { id: "semi", label: "Semicolons", type: "toggle", default: true, remember: true },
     { id: "single", label: "Single quotes", type: "toggle", default: false, remember: true },
-    { id: "dialect", label: "SQL dialect", type: "select", default: "sql", remember: true, choices: [["sql", "Standard SQL"], ["postgresql", "PostgreSQL"], ["mysql", "MySQL"], ["mariadb", "MariaDB"], ["sqlite", "SQLite"], ["transactsql", "SQL Server (T-SQL)"], ["plsql", "Oracle PL/SQL"], ["bigquery", "BigQuery"], ["snowflake", "Snowflake"], ["redshift", "Redshift"], ["duckdb", "DuckDB"], ["clickhouse", "ClickHouse"], ["spark", "Spark"], ["hive", "Hive"], ["trino", "Trino / Presto"], ["db2", "Db2"], ["db2i", "Db2 for i"], ["singlestoredb", "SingleStore"], ["tidb", "TiDB"], ["n1ql", "N1QL"]] },
+    { id: "dialect", label: "SQL dialect", type: "select", default: "sql", remember: true, when: { lang: ["sql"] }, choices: [["sql", "Standard SQL"], ["postgresql", "PostgreSQL"], ["mysql", "MySQL"], ["mariadb", "MariaDB"], ["sqlite", "SQLite"], ["transactsql", "SQL Server (T-SQL)"], ["plsql", "Oracle PL/SQL"], ["bigquery", "BigQuery"], ["snowflake", "Snowflake"], ["redshift", "Redshift"], ["duckdb", "DuckDB"], ["clickhouse", "ClickHouse"], ["spark", "Spark"], ["hive", "Hive"], ["trino", "Trino / Presto"], ["db2", "Db2"], ["db2i", "Db2 for i"], ["singlestoredb", "SingleStore"], ["tidb", "TiDB"], ["n1ql", "N1QL"]] },
   ],
   sample: `const total=(items,{tax=0.2,discount}={})=>{let sum=items.reduce((s,{price,qty})=>s+price*qty,0)
 if(discount) sum-=discount;return Math.round(sum*(1+tax)*100)/100}

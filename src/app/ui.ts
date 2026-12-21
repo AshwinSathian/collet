@@ -61,3 +61,6 @@ export function announce(text: string) {
 /** Resolves once the page is shown, so a prerendered page reads storage only after activation. */
 export const activated = () =>
   new Promise<void>((r) => ((document as Document & { prerendering?: boolean }).prerendering ? document.addEventListener("prerenderingchange", () => r(), { once: true }) : r()));
+
+/** For a lazily loaded module that failed (offline, or a deploy replaced its file): say so instead of leaving a dead button. */
+export const loadFailed = () => announce("Part of Collet failed to load. Check your connection and reload the page.");

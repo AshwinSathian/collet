@@ -280,7 +280,8 @@ export function toValue(node: Node): unknown {
       return node.v.map(toValue);
     case "o": {
       const o: Record<string, unknown> = {};
-      for (const [k, v] of node.k) o[keyOf(k)] = toValue(v);
+      // defineProperty, not assignment: a "__proto__" key in the input must be a plain key, not a prototype change.
+      for (const [k, v] of node.k) Object.defineProperty(o, keyOf(k), { value: toValue(v), enumerable: true, writable: true, configurable: true });
       return o;
     }
   }

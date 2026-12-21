@@ -4,7 +4,6 @@ import { announce, button, download, h, sampleBtn } from "../app/kit";
 import { isMac } from "../app/ui";
 import { bytesLabel, type Result } from "../core/types";
 import { pack, type Cell, type SqlView } from "../ops/sql";
-import css from "../styles/views/sql.css?url";
 
 const SAMPLE_QUERY = `SELECT customer, count(*) AS orders, round(sum(total), 2) AS spent
 FROM data
@@ -12,13 +11,6 @@ GROUP BY customer
 ORDER BY spent DESC;`;
 
 export default function mount({ tool, runner, view }: BenchApi) {
-  // Loaded here rather than imported, so this view's styles reach only this page.
-  const sheet = h("link", { rel: "stylesheet", href: css });
-  view.style.visibility = "hidden";
-  const reveal = () => view.style.removeProperty("visibility");
-  sheet.addEventListener("load", reveal);
-  sheet.addEventListener("error", reveal);
-  document.head.append(sheet);
   const files: File[] = [];
   const fileInput = h("input", { type: "file", multiple: true, accept: tool.accept, hidden: true });
   const fileList = h("ul", { class: "sq-files", "aria-label": "Files" });

@@ -4,7 +4,7 @@ test("unicode: warnings select their place in the text, and the empty state retu
   await page.goto("/unicode");
   await expect(page.locator("#view")).not.toHaveAttribute("aria-busy", "true");
   await expect(page.locator("#view")).toContainText("Paste text on the left");
-  const area = page.getByLabel("Text", { exact: true });
+  const area = page.getByRole("textbox", { name: "Text", exact: true });
   await area.fill("user\u200Bname");
   const warn = page.locator(".uni-warn li").first();
   await expect(warn).toContainText("U+200B ZERO WIDTH SPACE at 1:5");

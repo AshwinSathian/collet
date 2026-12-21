@@ -3,7 +3,6 @@ import type { CronView } from "../ops/cron";
 import type { Result } from "../core/types";
 import { debounce, h, sampleBtn, section, table, textPane } from "../app/kit";
 import { renderStatus } from "../app/workbench";
-import "../styles/views/cron.css";
 
 const EXAMPLES: [string, string][] = [
   ["*/5 * * * *", "every 5 minutes"],

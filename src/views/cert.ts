@@ -3,7 +3,6 @@ import { BUSY_AFTER, bytesLabel, renderStatus } from "../app/workbench";
 import { announce, button, copyText, debounce, dl, h, sampleBtn, textPane } from "../app/kit";
 import type { Data, Result } from "../core/types";
 import type { CertView, Item } from "../ops/cert";
-import "../styles/views/cert.css";
 
 export default function mount({ tool, runner, view }: BenchApi) {
   let file: { name: string; bytes: Uint8Array } | null = null;

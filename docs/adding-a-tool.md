@@ -17,12 +17,13 @@ Read `src/tools/json.ts` and `src/ops/json.ts` first: they are the reference.
 - `name` is short, in sentence case ("JWT decode"). `title` is the page title and search headline ("JWT decoder and verifier"). `description` is at most 160 characters and says what the tool does and that nothing is uploaded only if it adds something.
 - `aliases`: what people type into a search box, including common misspellings and other sites' names for the task.
 - `modes`: one per op the person can choose. `cost: "run"` for anything slow (key generation, argon2, SQL); live is the default. `noInput: true` for generators.
-- `options`: `select`, `toggle`, `number`, `text`. Mark anything that holds a key, password or secret `secret: true`; it is then never stored or shared. Mark only options a person would want next visit as `remember: true` (never text). Use `when: { mode: [...] }` to show an option only in some modes.
+- `options`: `select`, `toggle`, `number`, `text`. Mark anything that holds a key, password or secret `secret: true`; it is then never stored or shared. Mark only options a person would want next visit as `remember: true` (never text). Use `when` to show an option only while other fields have certain values: `when: { mode: ["encode"] }`, or `when: { lang: ["sql"] }` for another option. `help` is one line explaining the option; it becomes the option's tooltip and accessible description.
 - `secondInput`: a second text field for a key, a schema, a filter. Its value reaches the op as `opts[secondInput.id]`.
 - `sample` must produce output that contains `check` with default options. The page tests run every tool this way.
 - `accept`: set it (even to `""`) to show **Open file** and accept drops. Files over 2 MB or binary files reach the op as a `Blob`.
 - `prose`: 150 to 300 words of Markdown with `##` headings. Say what the tool does that is not obvious, what its limits are, and anything a person must know to trust the output. Plain words, second person, no marketing, no claims the code does not back. Never write "safe", "secure", "100%", "seamless", "powerful" or "blazing".
 - `related`: ids of 2 to 5 tools a person would go to next.
+- `pipe` (bench tools only): the modes and options the tool offers as a pipeline step, for an op whose settings live in the view. The regex tool uses it for Replace.
 
 ## Ops
 
@@ -65,7 +66,7 @@ For tools whose result is not text in a pane (tables, trees, side-by-side compar
 - Put one `sampleBtn` in the view; the page test clicks the first `[data-sample]` and expects `check` somewhere in the view.
 - Every state needs a visible form: empty (what to paste), working (after 150 ms), error (what and where), result.
 - Status lines are `role="status"`. Every control has a visible label. Everything works by keyboard.
-- Styles: use the classes in `src/styles/global.css` (`kit-*`, `pane`, `status`, `btn`, `badge`). A view that needs more may import `../styles/views/<id>.css`, using only the custom properties from `tokens.css`.
+- Styles: use the classes in `src/styles/global.css` (`kit-*`, `pane`, `status`, `btn`, `badge`). A view that needs more puts them in `src/styles/views/<id>.css`, using only the custom properties from `tokens.css`. Do not import that file: the workbench links it on that tool's page only and mounts the view once it has loaded. An import would link it on every tool page.
 
 ## Checks
 

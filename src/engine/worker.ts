@@ -4,7 +4,10 @@ import type { Data, Op, Opts, Result } from "../core/types";
 const modules = import.meta.glob<{ ops: Record<string, Op> }>("../ops/*.ts");
 
 export type ToWorker = { t: "run"; token: number; op: string; input: Data; opts: Opts };
-export type FromWorker = { t: "progress"; token: number; f: number } | { t: "done"; token: number; result: Result };
+export type FromWorker = { t: "progress"; token: number; f: number } | { t: "first"; token: number } | { t: "done"; token: number; result: Result };
+
+/** Ops that have finished once in this worker. The first run of an op may download its engine (jq, Prettier plugins). */
+const warm = new Set<string>();
 
 async function resolveOp(id: string): Promise<Op> {
   const [mod, key] = id.split(".");
@@ -28,6 +31,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
     result = { ok: false, error: { message: "The tool's code failed to load. Check your connection and try again.", hint: "retry" } };
   }
   if (op) {
+    if (!warm.has(id)) post({ t: "first", token });
     try {
       result = await op.run(input, opts, { signal: ctl.signal, progress: (f) => post({ t: "progress", token, f }) });
     } catch (err) {
@@ -38,6 +42,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
         : { ok: false, error: { message: msg, bug: true } };
     }
   }
+  if (op) warm.add(id);
   const transfer = result.ok && result.out instanceof Uint8Array ? [result.out.buffer as ArrayBuffer] : [];
   post({ t: "done", token, result }, transfer);
 };

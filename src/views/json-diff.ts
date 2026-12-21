@@ -2,7 +2,6 @@ import type { BenchApi } from "../app/workbench";
 import { renderStatus } from "../app/workbench";
 import { announce, button, copyText, debounce, download, h, paint, sampleBtn, textPane } from "../app/kit";
 import type { Change, DiffView } from "../ops/json-diff";
-import css from "../styles/views/json-diff.css?url";
 
 const RIGHT_SAMPLE = `{
   "name": "billing",
@@ -23,13 +22,6 @@ function selectLine(area: HTMLTextAreaElement, line: number) {
 }
 
 export default function mount({ tool, runner, view, readOpts, onOptions }: BenchApi) {
-  // Loaded here rather than imported, so this view's styles reach only this page.
-  const sheet = h("link", { rel: "stylesheet", href: css });
-  view.style.visibility = "hidden";
-  const reveal = () => view.style.removeProperty("visibility");
-  sheet.addEventListener("load", reveal);
-  sheet.addEventListener("error", reveal);
-  document.head.append(sheet);
   const left = textPane({ label: "Left (old)", placeholder: "Paste the old JSON here.", rows: 10, onInput: () => schedule(), actions: [sampleBtn(() => fill(tool.sample, RIGHT_SAMPLE))] });
   const right = textPane({ label: "Right (new)", placeholder: "Paste the new JSON here.", rows: 10, onInput: () => schedule(), actions: [button("Swap", () => fill(right.area.value, left.area.value), "btn quiet")] });
   const body = h("div", { class: "jd-body", tabindex: "-1" });

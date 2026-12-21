@@ -26,7 +26,9 @@ export interface Control {
   secret?: boolean;
   /** Remembered between visits. Only for select, toggle and number. */
   remember?: boolean;
-  when?: { mode?: string[] };
+  /** Shown only while each named field has one of the listed values; "mode" names the mode. */
+  when?: Record<string, string[]>;
+  /** One line explaining the option, shown as its description. */
   help?: string;
   placeholder?: string;
 }
@@ -75,3 +77,7 @@ export interface Tool {
 }
 
 export const defineTool = (t: Tool) => t;
+
+/** Whether a control applies, given the current mode and option values. */
+export const applies = (c: Pick<Control, "when">, values: Record<string, unknown>) =>
+  Object.entries(c.when ?? {}).every(([k, vs]) => vs.includes(String(values[k])));

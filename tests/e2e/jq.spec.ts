@@ -1,13 +1,7 @@
-import { test, expect } from "./fixtures";
-
-// The op bench announces "collet:ready" once its handlers are attached.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => addEventListener("collet:ready", () => ((window as unknown as { ready: boolean }).ready = true)));
-});
+import { test, expect, openTool } from "./fixtures";
 
 test("jq: runs the filter, reports filter errors without an input position", async ({ page }) => {
-  await page.goto("/jq");
-  await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
+  await openTool(page, "/jq");
   await page.locator("#sample").click();
   await expect(page.locator("#out")).toContainText('"customer": "Ada"', { timeout: 20_000 });
   await page.locator("#second").fill(".orders[] | .customer.name");

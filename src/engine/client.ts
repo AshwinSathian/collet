@@ -9,6 +9,7 @@ interface Job {
   input: Data;
   opts: Opts;
   timeout: number;
+  strict: boolean;
   onProgress?: (f: number) => void;
   resolve(r: Result | null): void;
 }
@@ -18,6 +19,9 @@ interface Job {
  * waiting one, whose promise resolves to null. Cancel and timeouts terminate the worker, because a
  * busy worker cannot hear a message.
  */
+/** Time limit for an op's first run in a worker, which may include downloading its engine on a slow connection. */
+const FIRST_RUN_TIMEOUT = 30_000;
+
 export class Runner {
   private worker: Worker | null = null;
   private token = 0;
@@ -25,9 +29,10 @@ export class Runner {
   private waiting: Job | null = null;
   private timer = 0;
 
-  run(op: string, input: Data, opts: Opts, o: { timeout?: number; onProgress?: (f: number) => void } = {}): Promise<Result | null> {
+  /** `strict` keeps the time limit on an op's first run too, instead of allowing for its engine download. */
+  run(op: string, input: Data, opts: Opts, o: { timeout?: number; strict?: boolean; onProgress?: (f: number) => void } = {}): Promise<Result | null> {
     return new Promise((resolve) => {
-      const job: Job = { token: ++this.token, op, input, opts, timeout: o.timeout ?? 0, onProgress: o.onProgress, resolve };
+      const job: Job = { token: ++this.token, op, input, opts, timeout: o.timeout ?? 0, strict: !!o.strict, onProgress: o.onProgress, resolve };
       if (this.waiting) this.waiting.resolve(null);
       this.waiting = job;
       if (!this.running) this.next();
@@ -62,6 +67,7 @@ export class Runner {
       const job = this.running;
       if (!job || e.data.token !== job.token) return;
       if (e.data.t === "progress") return job.onProgress?.(e.data.f);
+      if (e.data.t === "first") return job.strict ? undefined : this.arm(job, Math.max(job.timeout, FIRST_RUN_TIMEOUT)); // the engine may still be downloading
       clearTimeout(this.timer);
       this.running = null;
       job.resolve(e.data.result);
@@ -86,14 +92,18 @@ export class Runner {
     this.running = job;
     const msg: ToWorker = { t: "run", token: job.token, op: job.op, input: job.input, opts: job.opts };
     this.ensure().postMessage(msg);
-    if (job.timeout) {
-      this.timer = window.setTimeout(() => {
-        if (this.running !== job) return;
-        this.running = null;
-        this.reset();
-        job.resolve({ ok: false, error: { message: `Stopped after ${job.timeout / 1000} seconds.`, hint: "timeout" } });
-        this.next();
-      }, job.timeout);
-    }
+    this.arm(job, job.timeout);
+  }
+
+  private arm(job: Job, ms: number) {
+    clearTimeout(this.timer);
+    if (!job.timeout) return;
+    this.timer = window.setTimeout(() => {
+      if (this.running !== job) return;
+      this.running = null;
+      this.reset();
+      job.resolve({ ok: false, error: { message: `Stopped after ${ms / 1000} seconds.`, hint: "timeout" } });
+      this.next();
+    }, ms);
   }
 }

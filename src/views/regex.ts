@@ -3,7 +3,6 @@ import type { RegexView } from "../ops/regex";
 import type { Opts, Result } from "../core/types";
 import { copyText, announce, debounce, h, sampleBtn, section, table } from "../app/kit";
 import { renderStatus } from "../app/workbench";
-import "../styles/views/regex.css";
 
 const SAMPLE = { pattern: String.raw`INV-(?<year>\d{4})-(?<num>\d{4})`, flags: "g", replacement: "$<num>/$<year>" };
 const HIGHLIGHT_LIMIT = 200_000;
@@ -71,7 +70,7 @@ export default function mount({ tool, runner, view, readOpts, onOptions }: Bench
     busy = window.setTimeout(() => status.replaceChildren(h("span", {}, "Working…"), h("button", { class: "btn quiet", type: "button", onclick: () => { runner.cancel(); clearTimeout(busy); status.replaceChildren(h("span", {}, "Cancelled.")); } }, "Cancel")), 150);
     const opts: Opts = { ...readOpts(), pattern: pattern.input.value, flags: flags.input.value, replacement: repl.input.value };
     const subject = text.value;
-    const r = await runner.run("regex.test", subject, opts, { timeout: 2000 });
+    const r = await runner.run("regex.test", subject, opts, { timeout: 2000, strict: opts.flavor !== "re2" } /* RE2 runs in linear time; its first run may download re2js */);
     clearTimeout(busy);
     if (r === null) return;
     show(r, subject, opts.flavor === "re2");
