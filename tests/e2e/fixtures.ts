@@ -21,8 +21,13 @@ export const test = base.extend<{ problems: string[] }>({
   ],
 });
 
-// Cloudflare's JS Detections script is injected into production pages and blocked by the policy.
-const allowed = (text: string) => process.env.COLLET_URL !== undefined && /cdn-cgi\/challenge-platform/.test(text);
+// Cloudflare's JS Detections (a setting of the whole ashwinsathian.com zone) injects an inline script into
+// production pages, and the policy blocks it. Only against production are inline-script refusals ignored:
+// the local run, which serves the same build without the injection, fails on any inline script of Collet's own.
+const allowed = (text: string) =>
+  process.env.COLLET_URL !== undefined &&
+  (/cdn-cgi\/challenge-platform/.test(text) ||
+    /^Executing inline script violates|^Refused to execute a script because its hash|^CSP violation: script-src-elem inline /.test(text));
 
 export { expect };
 
