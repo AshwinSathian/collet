@@ -1,0 +1,33 @@
+.se { grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr); min-height: 420px; }
+@media (max-width: 899px) { .se { grid-template-columns: minmax(0, 1fr); } }
+.se > .pane { min-height: 0; }
+.se-body { flex: 1; min-height: 0; overflow: auto; }
+.se-body.stale { opacity: 0.55; }
+.se-body:focus-visible { outline-offset: -2px; }
+.se-empty { color: var(--muted); padding: 12px; margin: 0; max-width: 60ch; }
+.se-llm { border-bottom: 1px solid var(--line); }
+.se-format { margin: 0; padding: 10px 12px 6px; }
+.se-text { margin: 0 12px 12px; padding: 10px 12px; background: var(--base); border: 1px solid var(--line); border-radius: var(--radius); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto; font-size: var(--fs-data); line-height: 1.55; }
+.se-note { margin: 0; padding: 8px 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.se-tool { padding: 4px 12px; }
+.se-tool code { font-weight: 600; }
+.se-json { margin: 4px 0; padding: 8px; background: var(--base); border-radius: var(--radius); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-data); }
+.se-think { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.se-think summary { cursor: pointer; }
+.se-think .se-text { margin: 8px 0 0; }
+.se-scroll { overflow-x: auto; }
+.se-table td:nth-child(-n + 2) { color: var(--muted); white-space: nowrap; }
+.se-table td:nth-child(3), .se-table td:nth-child(4) { white-space: nowrap; }
+.se-table { table-layout: fixed; }
+.se-table th:nth-child(1) { width: 3rem; }
+.se-table th:nth-child(2) { width: 3.6rem; }
+.se-table th:nth-child(3) { width: 12rem; }
+.se-table th:nth-child(4) { width: 6rem; }
+.se-table.no-id th:nth-child(4), .se-table.no-id td:nth-child(4) { display: none; }
+.se-table td { overflow: hidden; text-overflow: ellipsis; }
+.se-data summary { cursor: pointer; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; list-style: none; }
+.se-data summary::-webkit-details-marker { display: none; }
+.se-data summary::before { content: "▸ "; color: var(--muted); }
+.se-data details[open] > summary::before { content: "▾ "; }
+.se-incomplete td { background: var(--warn-bg); }
+.se-table .badge { margin-left: 6px; font-family: var(--ui); }
