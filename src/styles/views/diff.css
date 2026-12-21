@@ -1,0 +1,30 @@
+.df-inputs { flex: 1 1 40%; min-height: 200px; }
+.df-inputs > .pane { min-height: 200px; }
+.df-result { flex: 1 1 60%; min-height: 240px; border-top: 1px solid var(--line); }
+.df-body.stale { opacity: 0.55; }
+.df-empty { margin: 0; padding: 12px; color: var(--muted); }
+.df-scroll { overflow-x: auto; }
+.df-table { border-collapse: collapse; width: 100%; table-layout: fixed; font-family: var(--mono); font-size: var(--fs-data); line-height: 1.5; }
+.df-table td { vertical-align: top; }
+.df-c-num { width: 6ch; }
+.df-c-sign { width: 2.5ch; }
+.df-num { padding: 0 6px; text-align: right; color: var(--muted); user-select: none; font-variant-numeric: tabular-nums; }
+.df-split td:nth-child(2) { border-right: 1px solid var(--line); }
+.df-sign { padding: 0 2px; color: var(--muted); user-select: none; }
+.df-code { padding: 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.df-del td, .df-chg .df-l { background: var(--error-bg); }
+.df-add td, .df-chg .df-r { background: color-mix(in oklab, var(--ok) 14%, var(--surface)); }
+.df-blank { background: var(--sunk); }
+.df-table mark { color: inherit; border-radius: 2px; }
+.df-l mark, .df-del mark { background: color-mix(in oklab, var(--error) 30%, transparent); }
+.df-r mark, .df-add mark { background: color-mix(in oklab, var(--ok) 34%, transparent); }
+.df-del .df-sign { color: var(--error); }
+.df-add .df-sign { color: var(--ok); }
+.df-fold td { padding: 2px 8px; background: var(--sunk); color: var(--muted); font-family: var(--ui); }
+.df-fold .btn { min-height: 24px; }
+.df-table tr[aria-current="true"] > td:first-child { box-shadow: inset 3px 0 var(--accent); }
+.df-file > h3 { font-size: var(--fs); margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); font-family: var(--mono); }
+@media (forced-colors: active) {
+  .df-table mark { background: Highlight; color: HighlightText; }
+  .df-del .df-code, .df-chg .df-l { text-decoration: line-through; }
+}
