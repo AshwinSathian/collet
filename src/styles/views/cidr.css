@@ -1,0 +1,4 @@
+.cidr-body.stale { opacity: 0.55; }
+.cidr-msg { margin: 0; padding: 6px 12px; color: var(--text); }
+.cidr-body > .kit-dl { border-bottom: 1px solid var(--line); }
+.cidr-body .kit-table th { position: static; }

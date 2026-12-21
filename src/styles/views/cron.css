@@ -1,0 +1,11 @@
+.cron-input { font-size: 1.0625rem; }
+.cron-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 6px 8px 8px 12px; border-top: 1px solid var(--line); color: var(--muted); }
+.cron-examples code { font-size: var(--fs-data); }
+.cron-reading { margin: 0; padding: 12px; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; border-bottom: 1px solid var(--line); }
+.cron-muted { color: var(--muted); font-weight: 400; }
+.cron-meta { margin: 0; padding: 8px 12px; color: var(--muted); }
+.cron-body .kit-table th { position: static; }
+.cron-stale .cron-reading, .cron-stale .cron-body { opacity: 0.55; }
+.cron-body td { white-space: nowrap; }
+.cron-body td:last-child { white-space: normal; }
+@media (min-width: 900px) { .cron-cols { grid-template-columns: minmax(260px, 2fr) minmax(0, 5fr); } }
