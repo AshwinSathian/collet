@@ -1,0 +1,32 @@
+/// <reference lib="webworker" />
+import type { Data, Op, Opts, Result } from "../core/types";
+
+const modules = import.meta.glob<{ ops: Record<string, Op> }>("../ops/*.ts");
+
+export type ToWorker = { t: "run"; token: number; op: string; input: Data; opts: Opts };
+export type FromWorker = { t: "progress"; token: number; f: number } | { t: "done"; token: number; result: Result };
+
+async function resolveOp(id: string): Promise<Op> {
+  const [mod, key] = id.split(".");
+  const load = modules[`../ops/${mod}.ts`];
+  if (!load) throw new Error(`Unknown op module ${mod}`);
+  const op = (await load()).ops[key];
+  if (!op) throw new Error(`Unknown op ${id}`);
+  return op;
+}
+
+const post = (m: FromWorker, transfer: Transferable[] = []) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m, transfer);
+
+self.onmessage = async (e: MessageEvent<ToWorker>) => {
+  const { token, op: id, input, opts } = e.data;
+  const ctl = new AbortController();
+  let result: Result;
+  try {
+    const op = await resolveOp(id);
+    result = await op.run(input, opts, { signal: ctl.signal, progress: (f) => post({ t: "progress", token, f }) });
+  } catch (err) {
+    result = { ok: false, error: { message: err instanceof Error ? err.message : String(err), bug: true } };
+  }
+  const transfer = result.ok && result.out instanceof Uint8Array ? [result.out.buffer as ArrayBuffer] : [];
+  post({ t: "done", token, result }, transfer);
+};

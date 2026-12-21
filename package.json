@@ -1,0 +1,44 @@
+{
+  "name": "collet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Developer tools that run in your browser: JSON, JWT, certificates, jq, SQLite, hashes, regex and more. Nothing you paste leaves your machine.",
+  "license": "MIT",
+  "author": "Ashwin Sathian",
+  "homepage": "https://collet.ashwinsathian.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AshwinSathian/collet.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev --port 4360",
+    "build": "astro build && node scripts/stamp-sw.mjs",
+    "serve": "wrangler dev --port 8817 --local",
+    "test": "vitest run && playwright test",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "node node_modules/typescript-native/bin/tsc --noEmit && astro check",
+    "deploy": "npm run check && npm run build && npm test && wrangler deploy",
+    "smoke": "COLLET_URL=https://collet.ashwinsathian.com playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+    "astro": "^7.5.2",
+    "jq-wasm": "^3.0.0-jq-1.8.2",
+    "prettier": "^3.10.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "typescript": "^6.0.3",
+    "typescript-native": "npm:typescript@^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.2"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "collet",
+  "account_id": "5e8cabf1f94e15e681dfe58d4164a8ed",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page", "html_handling": "drop-trailing-slash" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "collet.ashwinsathian.com", "custom_domain": true }]
+}

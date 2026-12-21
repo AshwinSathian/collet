@@ -1,0 +1,6 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "src", "tests", "scripts", "*.ts"],
+  "exclude": ["dist", "node_modules"],
+  "compilerOptions": { "lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"], "types": ["node"], "noUncheckedIndexedAccess": false }
+}
