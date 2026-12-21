@@ -1,0 +1,18 @@
+/* Unicode inspector. Tokens from tokens.css only. */
+.uni { flex: 1; }
+.uni > .pane:first-child textarea { min-height: 160px; }
+.uni-out { padding-bottom: 8px; }
+.uni-out.stale { opacity: 0.55; }
+.uni-empty, .uni-none { margin: 0; padding: 12px; color: var(--muted); }
+.uni-none { padding-top: 4px; }
+.uni-warn { list-style: none; margin: 0; padding: 4px 12px 0; display: grid; gap: 6px; }
+.uni-warn li { display: grid; grid-template-columns: 9ch minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; overflow-wrap: anywhere; }
+.uni-warn .badge { justify-self: start; }
+.uni-ch { font-family: var(--mono); font-size: 1rem; white-space: pre; }
+.uni-ch.flag { color: var(--warn); background: var(--warn-bg); border-radius: 3px; padding: 0 3px; }
+.uni .kit-table td:first-child { width: 6ch; }
+.uni .kit-table th { top: 0; }
+@media (max-width: 599px) {
+  .uni-warn li { grid-template-columns: minmax(0, 1fr) auto; }
+  .uni-warn .badge { grid-column: 1 / -1; }
+}
