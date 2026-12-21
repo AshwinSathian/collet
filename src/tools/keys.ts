@@ -17,7 +17,6 @@ export default defineTool({
   ],
   sample: "",
   check: "-----BEGIN",
-  inputLabel: "Input (not used)",
   related: ["jwk", "jwt", "cert", "random"],
   prose: `Choose a key type and a format, then press Run. Each run makes a new pair; the private key, the public key and their fingerprints are all from the same run, so copy what you need before running again.
 

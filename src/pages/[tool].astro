@@ -14,6 +14,7 @@ const group = GROUPS.find((g) => g.id === tool.group)!;
 const prose = await marked.parse(tool.prose);
 const related = tool.related.map(byId).filter(Boolean) as Tool[];
 const path = `/${tool.id}`;
+const noInput = tool.kind === "op" && tool.modes.every((m) => m.noInput) && !tool.inputLabel;
 const url = new URL(path, Astro.site).href;
 const ld = {
   "@context": "https://schema.org",
@@ -94,7 +95,7 @@ const hiddenFor = (c: Tool["options"][number]) => (c.when?.mode ? !c.when.mode.i
     {tool.kind === "bench" ? (
       <div class="view" id="view" aria-busy="true"><p class="ref">Loading {tool.name}…</p></div>
     ) : (
-      <div class="panes" id="panes">
+      <div class:list={["panes", { "no-input": noInput }]} id="panes">
         <section class="pane" aria-labelledby="in-title">
           <div class="pane-head">
             <label class="title" id="in-title" for="input">{tool.inputLabel ?? "Input"}</label>
@@ -138,7 +139,7 @@ const hiddenFor = (c: Tool["options"][number]) => (c.when?.mode ? !c.when.mode.i
 
   {tool.kind === "op" && (
     <div class="mobile-bar" slot="mobile">
-      <button class="btn" type="button" id="m-paste">Paste</button>
+      <button class="btn" type="button" id="m-paste" hidden={noInput}>Paste</button>
       <button class="btn primary" type="button" id="m-primary">Copy result</button>
       <button class="btn" type="button" id="m-share">Share</button>
     </div>
