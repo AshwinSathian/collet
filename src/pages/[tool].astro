@@ -1,0 +1,155 @@
+---
+import { marked } from "marked";
+import App from "../layouts/App.astro";
+import { TOOLS, byId, clientTool } from "../data/tools";
+import { GROUPS, type Tool } from "../core/tool";
+import { SITE } from "../data/site";
+
+export function getStaticPaths() {
+  return TOOLS.map((t) => ({ params: { tool: t.id }, props: { tool: t } }));
+}
+
+const { tool } = Astro.props as { tool: Tool };
+const group = GROUPS.find((g) => g.id === tool.group)!;
+const prose = await marked.parse(tool.prose);
+const related = tool.related.map(byId).filter(Boolean) as Tool[];
+const path = `/${tool.id}`;
+const url = new URL(path, Astro.site).href;
+const ld = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      name: tool.name,
+      url,
+      description: tool.description,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Any (runs in a web browser)",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@id": `${SITE.url}/#site` },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Collet", item: SITE.url },
+        { "@type": "ListItem", position: 2, name: tool.name, item: url },
+      ],
+    },
+  ],
+};
+const whenAttr = (c: Tool["options"][number]) => (c.when?.mode ? c.when.mode.join(" ") : undefined);
+const firstMode = tool.modes[0]?.id;
+const hiddenFor = (c: Tool["options"][number]) => (c.when?.mode ? !c.when.mode.includes(firstMode) : false);
+---
+<App title={`${tool.title} | Collet`} description={tool.description} path={path} current={tool.id}>
+  <Fragment slot="head">
+    <meta property="og:title" content={`${tool.title} | Collet`} />
+    <meta property="og:description" content={tool.description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={`${SITE.url}/og/${tool.id}.png`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(ld)} />
+  </Fragment>
+
+  <div class="bench" id="bench" data-tool={JSON.stringify(clientTool(tool))}>
+    <div class="head">
+      <h1>{tool.name}</h1>
+      <form class="opts" id="opts" aria-label={`${tool.name} options`}>
+        {tool.modes.length > 1 && (
+          <div class="modes" role="radiogroup" aria-label="Mode">
+            {tool.modes.map((m, i) => (
+              <label><input type="radio" name="mode" value={m.id} checked={i === 0} />{m.label}</label>
+            ))}
+          </div>
+        )}
+        {tool.options.map((c) => (
+          <label class="opt" data-when={whenAttr(c)} hidden={hiddenFor(c)}>
+            {c.type === "toggle" ? (
+              <>
+                <input type="checkbox" name={c.id} checked={c.default === true} />
+                <span>{c.label}</span>
+              </>
+            ) : (
+              <>
+                <span>{c.label}</span>
+                {c.type === "select" ? (
+                  <select name={c.id}>
+                    {c.choices!.map(([v, l]) => <option value={v} selected={v === c.default}>{l}</option>)}
+                  </select>
+                ) : c.type === "number" ? (
+                  <input type="number" name={c.id} value={String(c.default)} min={c.min} max={c.max} step={c.step ?? 1} inputmode="numeric" />
+                ) : (
+                  <input type={c.secret ? "password" : "text"} name={c.id} value={String(c.default)} placeholder={c.placeholder} autocomplete="off" spellcheck="false" autocapitalize="off" />
+                )}
+              </>
+            )}
+          </label>
+        ))}
+      </form>
+    </div>
+
+    {tool.kind === "bench" ? (
+      <div class="view" id="view" aria-busy="true"><p class="ref">Loading {tool.name}…</p></div>
+    ) : (
+      <div class="panes" id="panes">
+        <section class="pane" aria-labelledby="in-title">
+          <div class="pane-head">
+            <label class="title" id="in-title" for="input">{tool.inputLabel ?? "Input"}</label>
+            <button class="btn quiet" type="button" id="sample">Sample</button>
+            {tool.accept !== undefined && (
+              <>
+                <button class="btn quiet" type="button" id="open">Open file</button>
+                <input type="file" id="file" accept={tool.accept || undefined} hidden />
+              </>
+            )}
+            <button class="btn quiet" type="button" id="clear">Clear</button>
+          </div>
+          {tool.secondInput && (
+            <div class="second">
+              <label for="second">{tool.secondInput.label}</label>
+              <textarea id="second" class="data" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder={tool.secondInput.placeholder}></textarea>
+            </div>
+          )}
+          <div class="pane-body">
+            <textarea id="input" class="data" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="in-status"></textarea>
+          </div>
+          <div class="status" id="in-status" role="status"></div>
+        </section>
+        <div class="split" id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Pane width" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50"></div>
+        <section class="pane" aria-labelledby="out-title">
+          <div class="pane-head">
+            <h2 id="out-title">Output</h2>
+            <button class="btn primary" type="button" id="run" hidden>Run <kbd data-mod>Ctrl</kbd><kbd>↵</kbd></button>
+            <button class="btn" type="button" id="copy">Copy</button>
+            <button class="btn quiet" type="button" id="save">Save</button>
+          </div>
+          <div class="pane-body">
+            <pre id="out" class="out" tabindex="0" aria-labelledby="out-title" aria-describedby="out-status"><span class="empty">Paste or type on the left. The result appears here as you type.</span></pre>
+          </div>
+          <div class="status" id="out-status" role="status"></div>
+        </section>
+      </div>
+    )}
+  </div>
+
+  <div class="mobile-bar" slot="mobile">
+    <button class="btn" type="button" id="m-paste">Paste</button>
+    <button class="btn primary" type="button" id="m-primary">Copy result</button>
+  </div>
+
+  <article class="ref" slot="below" aria-labelledby="ref-title">
+    <p><a href="/">Collet</a> › {group.name}</p>
+    <h2 id="ref-title">About {tool.name}</h2>
+    <Fragment set:html={prose} />
+    {related.length > 0 && (
+      <>
+        <h2>Related tools</h2>
+        <ul class="related">{related.map((r) => <li><a href={`/${r.id}`}>{r.name}</a></li>)}</ul>
+      </>
+    )}
+  </article>
+
+  <script>import "../app/workbench";</script>
+</App>

@@ -20,12 +20,23 @@ const post = (m: FromWorker, transfer: Transferable[] = []) => (self as unknown 
 self.onmessage = async (e: MessageEvent<ToWorker>) => {
   const { token, op: id, input, opts } = e.data;
   const ctl = new AbortController();
-  let result: Result;
+  let result!: Result;
+  let op: Op | null = null;
   try {
-    const op = await resolveOp(id);
-    result = await op.run(input, opts, { signal: ctl.signal, progress: (f) => post({ t: "progress", token, f }) });
-  } catch (err) {
-    result = { ok: false, error: { message: err instanceof Error ? err.message : String(err), bug: true } };
+    op = await resolveOp(id);
+  } catch {
+    result = { ok: false, error: { message: "The tool's code failed to load. Check your connection and try again.", hint: "retry" } };
+  }
+  if (op) {
+    try {
+      result = await op.run(input, opts, { signal: ctl.signal, progress: (f) => post({ t: "progress", token, f }) });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      // An engine fetched on first use can fail to load too; that is a network problem, not a bug.
+      result = /dynamically imported module|Importing a module script failed|Failed to fetch|NetworkError|WebAssembly\.instantiate|wasm/i.test(msg)
+        ? { ok: false, error: { message: "Part of this tool failed to load. Check your connection and try again.", hint: "retry" } }
+        : { ok: false, error: { message: msg, bug: true } };
+    }
   }
   const transfer = result.ok && result.out instanceof Uint8Array ? [result.out.buffer as ArrayBuffer] : [];
   post({ t: "done", token, result }, transfer);

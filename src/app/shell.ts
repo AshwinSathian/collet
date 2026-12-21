@@ -1,0 +1,59 @@
+import { $, isMac } from "./ui";
+
+// Chrome shared by every page: shortcut labels, the tools list, the palette and the Local panel.
+
+if (isMac()) for (const k of document.querySelectorAll<HTMLElement>("kbd[data-mod]")) k.textContent = "⌘";
+
+const frame = $("frame")!;
+const toggle = $<HTMLButtonElement>("side-toggle")!;
+const drawer = $<HTMLDialogElement>("drawer")!;
+const narrow = matchMedia("(max-width: 899px)");
+
+try {
+  if (localStorage.getItem("collet:side") === "0") {
+    frame.classList.add("no-side");
+    toggle.setAttribute("aria-expanded", "false");
+  }
+} catch {
+  /* storage blocked: sidebar stays open */
+}
+
+toggle.addEventListener("click", () => {
+  if (narrow.matches) {
+    toggle.setAttribute("aria-controls", "drawer");
+    drawer.showModal();
+    drawer.querySelector<HTMLElement>("a[aria-current], a")?.focus();
+    return;
+  }
+  const hidden = frame.classList.toggle("no-side");
+  toggle.setAttribute("aria-expanded", String(!hidden));
+  try {
+    localStorage.setItem("collet:side", hidden ? "0" : "1");
+  } catch {
+    /* not remembered */
+  }
+});
+drawer.addEventListener("click", (e) => {
+  if (e.target === drawer || (e.target as HTMLElement).closest("[data-close]")) drawer.close();
+});
+
+let palette: Promise<typeof import("./palette")> | null = null;
+const openPalette = (query = "") => {
+  palette ??= import("./palette");
+  void palette.then((m) => m.open(query));
+};
+$("open-palette")!.addEventListener("click", () => openPalette());
+document.addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() === "k" && (isMac() ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey) {
+    e.preventDefault();
+    openPalette();
+  }
+});
+const q = new URLSearchParams(location.search).get("q");
+if (q) openPalette(q);
+
+$("local-btn")!.addEventListener("click", () => void import("./local").then((m) => m.open()));
+
+if ("serviceWorker" in navigator && !import.meta.env.DEV) {
+  void import("./tt").then(({ scriptURL }) => navigator.serviceWorker.register(scriptURL("/sw.js"), { scope: "/" }).catch(() => {}));
+}

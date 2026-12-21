@@ -36,6 +36,10 @@ export interface Mode {
   label: string;
   /** Op id, `<module>.<key>`. */
   op: string;
+  /** "run" waits for the Run button instead of updating as you type. */
+  cost?: "live" | "run";
+  /** The op makes something from options alone (a generator), so it runs with empty input. */
+  noInput?: boolean;
 }
 
 export interface Tool {

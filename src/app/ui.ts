@@ -1,0 +1,63 @@
+// DOM helpers. Text goes in through textContent only; nothing here parses HTML.
+type Child = Node | string | null | undefined | false;
+type Attrs = Record<string, string | number | boolean | null | undefined | EventListener>;
+
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = String(v);
+    else if (v === true) el.setAttribute(k, "");
+    else el.setAttribute(k, String(v));
+  }
+  for (const c of children) if (c !== null && c !== undefined && c !== false) el.append(c);
+  return el;
+}
+
+export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
+
+export const isMac = () => /Mac|iPhone|iPad/.test((navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform ?? navigator.platform);
+
+/** Writes text to the clipboard and confirms on the button itself for two seconds. */
+export async function copyText(text: string, btn?: HTMLElement | null, say?: (m: string) => void) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    say?.("Copy failed: the browser refused clipboard access. Select the text and copy it instead.");
+    return false;
+  }
+  if (btn) {
+    const was = btn.dataset.label ?? btn.textContent ?? "";
+    btn.dataset.label = was;
+    btn.textContent = "Copied";
+    setTimeout(() => (btn.textContent = was), 2000);
+  }
+  say?.("Copied to the clipboard.");
+  return true;
+}
+
+export function download(data: string | Uint8Array | Blob, filename: string) {
+  const blob = data instanceof Blob ? data : new Blob([data as BlobPart], { type: typeof data === "string" ? "text/plain;charset=utf-8" : "application/octet-stream" });
+  const url = URL.createObjectURL(blob);
+  const a = h("a", { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** A polite announcement for changes that have no status line of their own. */
+export function announce(text: string) {
+  let el = document.getElementById("announce");
+  if (!el) {
+    el = h("div", { id: "announce", class: "sr-only", role: "status" });
+    document.body.append(el);
+  }
+  el.textContent = "";
+  setTimeout(() => (el!.textContent = text), 30);
+}
+
+/** Resolves once the page is shown, so a prerendered page reads storage only after activation. */
+export const activated = () =>
+  new Promise<void>((r) => ((document as Document & { prerendering?: boolean }).prerendering ? document.addEventListener("prerenderingchange", () => r(), { once: true }) : r()));

@@ -1,0 +1,20 @@
+---
+import { GROUPS } from "../core/tool";
+import { TOOLS } from "../data/tools";
+interface Props { current?: string; idPrefix: string }
+const { current, idPrefix } = Astro.props;
+---
+{GROUPS.map((g) => {
+  const list = TOOLS.filter((t) => t.group === g.id);
+  if (!list.length) return null;
+  return (
+    <section aria-labelledby={`${idPrefix}-${g.id}`}>
+      <h2 id={`${idPrefix}-${g.id}`}>{g.name}</h2>
+      <ul>
+        {list.map((t) => (
+          <li><a href={`/${t.id}`} aria-current={t.id === current ? "page" : undefined}>{t.name}</a></li>
+        ))}
+      </ul>
+    </section>
+  );
+})}
