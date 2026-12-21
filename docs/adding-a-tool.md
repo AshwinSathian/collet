@@ -74,3 +74,7 @@ npm run build && npx playwright test tools -g "<id>:"   # page test in three eng
 ```
 
 Use published test vectors where they exist (RFC examples, NIST vectors) and cover the error paths, Unicode, empty input and large input.
+
+## Test fixtures that look like credentials
+
+GitHub push protection rejects commits that contain strings shaped like real keys, even fake ones. Assemble such fixtures at run time, for example `["sk", "live", "51Habc…"].join("_")`, so no literal in the repository matches a scanner.
