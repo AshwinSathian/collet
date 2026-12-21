@@ -7,7 +7,8 @@ export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
   retries: remote ? 1 : 0,
-  workers: process.env.CI ? 2 : 4,
+  // One local wrangler dev serves every worker; at 4, WASM-heavy pages time out under load.
+  workers: process.env.CI ? 2 : 3,
   reporter: [["list"]],
   timeout: 30_000,
   use: { baseURL: remote ?? `http://localhost:${port}`, trace: "retain-on-failure" },
