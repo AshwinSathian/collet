@@ -11,7 +11,7 @@ Every page is served with a Content-Security-Policy header. The parts that matte
 - `form-action 'none'`: no form on the page can submit anywhere.
 - `require-trusted-types-for 'script'`: script cannot turn a string into HTML or into a script URL except through one policy that accepts only this site's own files.
 
-What the policy does not cover: it does not stop script on the page from navigating the tab to another address. Collet's tools do their work in a worker, which cannot navigate.
+What the policy does not cover: it does not stop script on the page from navigating the tab to another address. Collet's code navigates only when you follow a link, and every library that reads your input (jq, SQLite, Prettier, the parsers and crypto libraries) runs in a worker, which cannot navigate.
 
 ## What the server does
 
@@ -23,7 +23,7 @@ The site is a set of static files on Cloudflare. There is no server code: nothin
 - Kept between visits (`localStorage`): option choices such as indent width, pane widths, pinned and recent tools, and your theme. Never input, output, keys or passwords.
 - The service worker caches Collet's own files so tools work offline.
 
-**Clear everything Collet stored in this browser** in the palette (Ctrl K or ⌘ K) deletes all of it.
+**Clear everything Collet stored in this browser** in the palette (Ctrl K or ⌘ K) deletes all of it except the cached site files, which hold nothing you typed.
 
 ## Share links
 

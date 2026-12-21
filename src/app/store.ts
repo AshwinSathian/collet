@@ -89,4 +89,10 @@ export function clearAll() {
     }
   }
   delete document.documentElement.dataset.theme;
+  // Large values and files carried between tools wait here, encrypted. The site's cached files hold no data of yours and stay.
+  try {
+    indexedDB.deleteDatabase("collet-carry");
+  } catch {
+    /* no IndexedDB, nothing stored there */
+  }
 }
