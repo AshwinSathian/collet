@@ -1,0 +1,20 @@
+/* Certificate inspector. Tokens only, from tokens.css. */
+.cert-cols { flex: 1; min-height: 0; }
+.cert-cols > .pane { min-height: 320px; }
+.cert-results { padding-bottom: 12px; }
+.cert-results.stale { opacity: 0.55; }
+.cert-empty { margin: 0; padding: 14px 12px; color: var(--muted); }
+.cert-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px 0; }
+.cert-head h3 { font-size: var(--fs); margin: 0; overflow-wrap: anywhere; }
+.cert-head .btn { margin-left: auto; }
+.cert-item .kit-dl { padding-top: 8px; padding-bottom: 6px; }
+.cert-item .kit-dl dd { font-size: var(--fs-data); }
+.cert-notes { margin: 0; padding: 0 12px 6px 30px; color: var(--warn); }
+.cert-raw { padding: 0 12px; }
+.cert-raw summary { cursor: pointer; color: var(--muted); padding: 4px 0; min-height: 24px; }
+.cert-raw summary:hover { color: var(--text); }
+.cert-asn1 { margin: 4px 0 8px; padding: 8px 10px; max-height: 360px; overflow: auto; background: var(--sunk); border-radius: var(--radius); font-family: var(--mono); font-size: 0.75rem; line-height: 1.5; white-space: pre; }
+.cert-chain ul { list-style: none; margin: 0; padding: 6px 12px 0; display: grid; gap: 6px; }
+.cert-chain li { display: flex; gap: 8px; align-items: baseline; }
+.cert-chain .badge { flex: none; }
+.cert-caveat { margin: 6px 12px 0; font-size: 0.75rem; }
