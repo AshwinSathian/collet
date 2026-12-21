@@ -56,6 +56,8 @@ export interface Tool {
   kind: "op" | "bench";
   modes: Mode[];
   options: Control[];
+  /** For a bench tool: the modes and options it offers as a pipeline step, since its view holds settings the form does not. */
+  pipe?: { modes: Mode[]; options: Control[] };
   /** Sample input. */
   sample: string;
   /** Text the output of `sample` with default options must contain. */

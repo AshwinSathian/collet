@@ -11,6 +11,15 @@ export default defineTool({
   kind: "bench",
   modes: [{ id: "test", label: "Test", op: "regex.test" }],
   options: [{ id: "flavor", label: "Flavour", type: "select", default: "js", remember: true, choices: [["js", "JavaScript (this browser)"], ["re2", "RE2 (Go syntax, linear time)"]] }],
+  pipe: {
+    modes: [{ id: "replace", label: "Replace", op: "regex.replace" }],
+    options: [
+      { id: "pattern", label: "Pattern", type: "text", default: "" },
+      { id: "flags", label: "Flags", type: "text", default: "g" },
+      { id: "replacement", label: "Replace with", type: "text", default: "" },
+      { id: "flavor", label: "Flavour", type: "select", default: "js", choices: [["js", "JavaScript"], ["re2", "RE2 (Go syntax)"]] },
+    ],
+  },
   inputLabel: "Test text",
   sample: "Invoices: INV-2026-0042 due 2026-12-31, INV-2025-0917 paid 2025-11-03.",
   check: "INV-2026-0042",
