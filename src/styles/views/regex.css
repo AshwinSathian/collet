@@ -1,0 +1,22 @@
+.regex-inputs { display: grid; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.regex-pattern { display: flex; gap: 10px; align-items: end; }
+.regex-cell { display: grid; gap: 3px; min-width: 0; }
+.regex-cell.grow { flex: 1; }
+.regex-cell > label { color: var(--muted); }
+.regex-cell input { min-height: var(--ctl); padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--base); font-size: var(--fs-data); min-width: 0; }
+.regex-slashes { display: flex; align-items: center; gap: 4px; font-family: var(--mono); color: var(--muted); }
+.regex-slashes input { flex: 1; color: var(--text); }
+.regex-help { margin: 0; color: var(--muted); font-size: 0.75rem; }
+.regex-marked { flex: none; max-height: 40vh; min-height: 3em; }
+.regex-marked mark { background: color-mix(in oklab, var(--accent) 22%, transparent); color: inherit; border-radius: 2px; box-shadow: inset 0 -2px var(--accent); }
+.regex-marked mark.alt { background: color-mix(in oklab, var(--tok-key) 22%, transparent); box-shadow: inset 0 -2px var(--tok-key); }
+.regex-marked mark.regex-empty { padding: 0; border-left: 2px solid var(--accent); background: none; box-shadow: none; }
+.regex-replaced { flex: none; max-height: 30vh; }
+.regex-sub { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 0 12px; }
+.regex-sub h3 { font-size: var(--fs); margin: 0; }
+.regex-table { overflow-x: auto; }
+.regex-table .kit-table th { position: static; }
+.regex-unset { color: var(--muted); font-style: italic; font-family: var(--ui); }
+.regex-none { margin: 0; padding: 10px 12px; color: var(--muted); }
+.regex-stale { opacity: 0.55; }
+@media (forced-colors: active) { .regex-marked mark { background: Mark; color: MarkText; } }
