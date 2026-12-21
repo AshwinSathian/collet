@@ -20,7 +20,7 @@ export default defineTool({
     { id: "secretEnc", label: "Secret is", type: "select", choices: [["text", "Text"], ["base64", "Base64"], ["hex", "Hex"]], default: "text", remember: true, when: { mode: ["verify", "sign"] } },
     { id: "kid", label: "kid", type: "text", default: "", placeholder: "optional key ID", when: { mode: ["sign"] } },
   ],
-  secondInput: { id: "key", label: "Key, for Verify and Sign", secret: true, placeholder: "HS secret, PEM key, certificate, JWK or JWKS", sample: "your-256-bit-secret" },
+  secondInput: { id: "key", label: "Key", secret: true, placeholder: "HS secret, PEM key, certificate, JWK or JWKS", sample: "your-256-bit-secret", when: { mode: ["verify", "sign"] }, below: true },
   sample: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
   check: '"name": "John Doe"',
   inputLabel: "Token",

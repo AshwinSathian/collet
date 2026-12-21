@@ -8,7 +8,7 @@ const { title, description, path, current } = Astro.props;
 ---
 <Base title={title} description={description} path={path}>
   <slot name="head" slot="head" />
-  <a class="sr-only" href="#main">Skip to the tool</a>
+  <a class="sr-only" href="#main">Skip to main content</a>
   <div class="frame" id="frame">
     <header class="bar">
       <button class="btn quiet" id="side-toggle" type="button" aria-label="Tools list" aria-controls="side" aria-expanded="true">
@@ -32,7 +32,7 @@ const { title, description, path, current } = Astro.props;
     <a href="https://github.com/AshwinSathian/collet">Source on GitHub</a>
   </footer>
   <dialog class="drawer" id="drawer" aria-label="Tools">
-    <div class="drawer-head"><strong>Tools</strong><button class="btn quiet" type="button" commandfor="drawer" command="close" data-close>Close</button></div>
+    <div class="drawer-head"><strong>Tools</strong><button class="btn quiet" type="button" data-close>Close</button></div>
     <nav class="nav" aria-label="Tools"><Nav current={current} idPrefix="dn" /></nav>
   </dialog>
   <dialog id="palette" class="palette" aria-label="Search tools and actions"></dialog>

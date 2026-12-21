@@ -21,6 +21,8 @@ test.describe("regex:", () => {
     await page.locator('select[name="flavor"]').selectOption("re2");
     await page.locator("#rx-text").fill("price $42");
     await page.locator("#rx-pattern").fill(String.raw`(?<=\$)\d+`);
-    await expect(page.locator("#view .status")).toContainText("RE2 has no lookaround");
+    // A pattern the flavour rejects is reported under the pattern, which names it as its description.
+    await expect(page.locator("#rx-err")).toContainText("RE2 has no lookaround");
+    await expect(page.locator("#rx-pattern")).toHaveAttribute("aria-invalid", "true");
   });
 });

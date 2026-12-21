@@ -28,7 +28,7 @@ export default function mount({ tool, runner, view }: BenchApi) {
   const spacer = h("div", { class: "jv-spacer", role: "none" });
   tree.append(spacer);
   const status = h("div", { class: "status", role: "status" });
-  const empty = h("p", { class: "jv-empty" }, "Paste JSON on the left or open a file, or press Sample.");
+  const empty = h("p", { class: "jv-empty" }, "Paste JSON or open a file, or press Sample.");
 
   view.append(
     h("div", { class: "jv-grid" },
@@ -40,7 +40,7 @@ export default function mount({ tool, runner, view }: BenchApi) {
           h("label", { for: "jv-search" }, "Search"), search,
           button("Previous", () => step(-1), "btn quiet"), button("Next", () => step(1), "btn quiet"), count),
         h("div", { class: "kit-row jv-pathrow" }, pathOut,
-          button("Copy jq", () => copyPath("jq")), button("Copy JSONPath", () => copyPath("jsonpath")), button("Copy value", copyValue, "btn quiet")),
+          button("Copy jq", () => copyPath("jq"), "btn quiet"), button("Copy JSONPath", () => copyPath("jsonpath"), "btn quiet"), button("Copy value", copyValue, "btn quiet")),
         h("p", { id: "jv-help", class: "sr-only" }, "Arrow keys move and open rows; Home and End jump to the ends."),
         h("div", { class: "jv-body" }, empty, tree),
         status,

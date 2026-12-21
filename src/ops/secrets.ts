@@ -28,7 +28,7 @@ function position(starts: number[], at: number) {
 }
 
 function list(text: string): Result {
-  if (!text.trim()) return ok("", { notes: ["Paste a log, .env file or config on the left."] });
+  if (!text.trim()) return ok("", { notes: ["Paste a log, .env file or config into the input."] });
   const found = scan(text);
   if (!found.length) return ok(`Nothing matched Collet's rules.\n\n${MISS}`, { stats: [["Findings", "0"]] });
   const starts = lineStarts(text);

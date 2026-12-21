@@ -51,9 +51,12 @@ export default function mount({ tool, runner, view, readOpts, onOptions }: Bench
   }
 
   function show(r: Result) {
-    renderStatus(status, r);
     result.classList.toggle("cron-stale", !r.ok);
-    if (!r.ok) return;
+    input.area.setAttribute("aria-invalid", String(!r.ok));
+    // The error sits under the expression, which names it as its description; the result pane points there.
+    renderStatus(r.ok ? status : input.status, r);
+    (r.ok ? input.status : status).replaceChildren();
+    if (!r.ok) return reading.replaceChildren(h("span", { class: "cron-muted" }, "No reading: fix the expression first. The problem is shown under it."));
     const v = r.view as CronView;
     reading.replaceChildren(v.reading);
     const runs = v.runs.map((x, i) => [

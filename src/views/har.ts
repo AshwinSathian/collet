@@ -23,7 +23,7 @@ export default function mount({ tool, runner, view }: BenchApi) {
 
   // ---------- empty state: paste or open ----------
   const picker = h("input", { type: "file", accept: tool.accept, hidden: true });
-  const openBtn = button("Open file", () => picker.click(), "btn");
+  const openBtn = button("Open file", () => picker.click(), "btn quiet");
   const paste = textPane({
     label: "HAR file",
     placeholder: "Open a .har file, drop it here, or paste its JSON.",
@@ -146,6 +146,8 @@ export default function mount({ tool, runner, view }: BenchApi) {
     renderStatus(count, r, performance.now() - t0, [h("span", { "data-shown": "" })]);
     updateCount();
     side.replaceChildren(h("p", { class: "har-hint" }, all.length ? "Select a request to see its headers, body and timings." : "This file has no requests."), h("p", { class: "har-hint" }, "Sharing this file? Press Find credentials first: a HAR holds cookies and tokens that can sign someone in as you."));
+    // The paste pane that had focus is gone; the request list is where the arrow keys work next.
+    scroller.focus();
   }
 
   // ---------- table ----------
@@ -239,6 +241,9 @@ export default function mount({ tool, runner, view }: BenchApi) {
     if (y < scroller.scrollTop + RH) scroller.scrollTop = Math.max(0, y - RH);
     else if (y > scroller.scrollTop + scroller.clientHeight - 2 * RH) scroller.scrollTop = y - scroller.clientHeight + 2 * RH;
     select(rows[next].i, false);
+    // The rows are a plain table, so say which request is selected.
+    const r = rows[next];
+    announce(`${r.method} ${r.status <= 0 ? "failed" : r.status} ${r.host}${r.path}`, false);
   });
 
   // ---------- detail ----------

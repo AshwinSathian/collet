@@ -83,7 +83,7 @@ export default function mount({ tool, runner, view }: BenchApi) {
 
   const empty = () => {
     trace = "";
-    body.replaceChildren(h("p", { class: "sm-empty" }, "Paste a stack trace from minified code on the left and add the source maps from the same build. Each frame appears here with its original file, line and column."));
+    body.replaceChildren(h("p", { class: "sm-empty" }, "Paste a stack trace from minified code and add the source maps from the same build. Each frame appears here with its original file, line and column."));
     status.replaceChildren();
     input.status.replaceChildren();
   };

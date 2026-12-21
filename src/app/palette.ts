@@ -13,12 +13,15 @@ let active = 0;
 let pick: ((id: string) => void) | null = null;
 
 const input = h("input", {
-  type: "search", id: "pal-input", role: "combobox", "aria-expanded": "true", "aria-controls": "pal-list", "aria-autocomplete": "list",
+  // "text", not "search": in a search field the first Esc only empties it, and here Esc should close.
+  type: "text", id: "pal-input", role: "combobox", "aria-expanded": "true", "aria-controls": "pal-list", "aria-autocomplete": "list",
   "aria-label": "Search tools and actions", placeholder: "Search tools and actions", autocomplete: "off", spellcheck: "false",
 });
 const listbox = h("ul", { id: "pal-list", role: "listbox", "aria-label": "Results" });
 const foot = h("p", { class: "pal-foot" }, "↑↓ to move, Enter to open, Esc to close");
-dialog.append(h("div", { class: "pal-search" }, input), listbox, foot);
+const count = h("p", { class: "sr-only", role: "status" });
+const closeBtn = h("button", { class: "btn quiet pal-close", type: "button", onclick: () => dialog.close() }, "Close");
+dialog.append(h("div", { class: "pal-search" }, input, closeBtn), listbox, foot, count);
 
 const builtins = (): (Entry & { run(): void })[] => [
   { id: "theme-light", label: "Theme: light", aliases: ["light mode"], kind: "action", run: () => { setTheme("light"); announce("Light theme on."); } },
@@ -30,7 +33,11 @@ const builtins = (): (Entry & { run(): void })[] => [
   },
   {
     id: "clear-all", label: "Clear everything Collet stored in this browser", aliases: ["forget", "reset", "privacy"], kind: "action",
-    run: () => { clearAll(); announce("Cleared. Collet has nothing stored in this browser now."); },
+    run: () => {
+      if (!confirm("Clear everything Collet stored in this browser? This removes saved inputs, options, pins, recent tools and your theme. It cannot be undone.")) return;
+      clearAll();
+      announce("Cleared. Collet has nothing stored in this browser now.");
+    },
   },
 ];
 
@@ -84,6 +91,7 @@ function render() {
     );
   }
   input.setAttribute("aria-activedescendant", results.length ? `pal-${active}` : "");
+  count.textContent = !q.trim() ? "" : results.length ? `${results.length} result${results.length > 1 ? "s" : ""}` : "No matches";
 }
 
 function setActive(i: number) {
@@ -113,7 +121,7 @@ input.addEventListener("input", () => {
 input.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") setActive((active + 1) % Math.max(1, results.length));
   else if (e.key === "ArrowUp") setActive((active - 1 + results.length) % Math.max(1, results.length));
-  else if (e.key === "Enter") {
+  else if (e.key === "Enter" && !e.isComposing) {
     // Someone who types fast can press Enter before the tool list arrives.
     if (index || failed) choose(active);
     else void load().then(() => (render(), choose(active)));

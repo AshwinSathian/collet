@@ -10,23 +10,28 @@ const drawer = $<HTMLDialogElement>("drawer")!;
 const narrow = matchMedia("(max-width: 899px)");
 
 try {
-  if (localStorage.getItem("collet:side") === "0") {
-    frame.classList.add("no-side");
-    toggle.setAttribute("aria-expanded", "false");
-  }
+  if (localStorage.getItem("collet:side") === "0") frame.classList.add("no-side");
 } catch {
   /* storage blocked: sidebar stays open */
 }
+// On phones the button opens the drawer; on wider screens it shows and hides the sidebar.
+const syncToggle = () => {
+  toggle.setAttribute("aria-controls", narrow.matches ? "drawer" : "side");
+  toggle.setAttribute("aria-expanded", String(narrow.matches ? drawer.open : !frame.classList.contains("no-side")));
+};
+syncToggle();
+narrow.addEventListener("change", syncToggle);
+drawer.addEventListener("close", syncToggle);
 
 toggle.addEventListener("click", () => {
   if (narrow.matches) {
-    toggle.setAttribute("aria-controls", "drawer");
     drawer.showModal();
-    drawer.querySelector<HTMLElement>("a[aria-current], a")?.focus();
+    syncToggle();
+    (drawer.querySelector<HTMLElement>("a[aria-current]") ?? drawer.querySelector<HTMLElement>("a"))?.focus();
     return;
   }
   const hidden = frame.classList.toggle("no-side");
-  toggle.setAttribute("aria-expanded", String(!hidden));
+  syncToggle();
   try {
     localStorage.setItem("collet:side", hidden ? "0" : "1");
   } catch {

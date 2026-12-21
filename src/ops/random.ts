@@ -47,7 +47,7 @@ async function password(input: string, o: Opts): Promise<Result> {
   const custom = [...new Set(Array.from(input.replace(/[\r\n\t]/g, "")))];
   if (custom.length) {
     alphabet = custom.join("");
-    notes.push(`Drawing from the ${custom.length} distinct characters typed on the left.`);
+    notes.push(`Drawing from the ${custom.length} distinct characters typed in the input.`);
   } else {
     alphabet = (Object.keys(SETS) as (keyof typeof SETS)[]).filter((k) => o[k] !== false).map((k) => SETS[k]).join("");
     if (o.lookalike) alphabet = alphabet.replace(LOOKALIKE, "");

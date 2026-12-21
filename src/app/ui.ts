@@ -33,7 +33,9 @@ export async function copyText(text: string, btn?: HTMLElement | null, say?: (m:
     btn.textContent = "Copied";
     setTimeout(() => (btn.textContent = was), 2000);
   }
-  say?.("Copied to the clipboard.");
+  // The button already says "Copied"; screen readers still hear it.
+  if (btn) announce("Copied to the clipboard.", false);
+  else say?.("Copied to the clipboard.");
   return true;
 }
 
@@ -47,15 +49,23 @@ export function download(data: string | Uint8Array | Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** A polite announcement for changes that have no status line of their own. */
-export function announce(text: string) {
+/**
+ * Says something that has no status line of its own: shown for four seconds at the foot of the page
+ * and read by screen readers. `show: false` only announces, for when the control itself already shows it.
+ */
+export function announce(text: string, show = true) {
   let el = document.getElementById("announce");
   if (!el) {
     el = h("div", { id: "announce", class: "sr-only", role: "status" });
     document.body.append(el);
   }
-  el.textContent = "";
-  setTimeout(() => (el!.textContent = text), 30);
+  const box = el;
+  box.textContent = "";
+  // Never `hidden`: a hidden live region is not read out.
+  box.className = show ? "toast" : "sr-only";
+  clearTimeout(Number(box.dataset.timer));
+  setTimeout(() => (box.textContent = text), 30);
+  if (show) box.dataset.timer = String(setTimeout(() => (box.className = "sr-only"), 4000));
 }
 
 /** Resolves once the page is shown, so a prerendered page reads storage only after activation. */

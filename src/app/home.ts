@@ -31,8 +31,10 @@ async function update() {
   const d = detect(text);
   if (my !== token) return;
   const nodes: Node[] = [];
-  if (d.secrets.length) {
-    nodes.push(h("p", { class: "warn" }, `This contains what looks like ${d.secrets.length > 1 ? "credentials" : "a credential"} (${[...new Set(d.secrets.map((s) => s.label))].join(", ")}). It stays in this tab, but think twice before sharing anything made from it.`));
+  // A pasted JWT is itself a credential; saying so adds nothing, and decoding it here is the point.
+  const secrets = d.matches[0]?.tool === "jwt" ? d.secrets.filter((s) => s.rule !== "jwt") : d.secrets;
+  if (secrets.length) {
+    nodes.push(h("p", { class: "warn" }, `This contains what looks like ${secrets.length > 1 ? "credentials" : "a credential"} (${[...new Set(secrets.map((s) => s.label))].join(", ")}). It stays in this tab, but think twice before sharing anything made from it.`));
   }
   const [top, ...rest] = d.matches;
   if (!top) {
@@ -44,7 +46,7 @@ async function update() {
   if (rest.length) nodes.push(h("p", { class: "also" }, "It could also be: ", ...rest.slice(0, 4).flatMap((m, i) => [i ? ", " : "", h("a", { href: `/${m.tool}`, onclick: (e: Event) => { e.preventDefault(); open(m); } }, `${m.summary} (${name(m.tool)})`)])));
   out.replaceChildren(...nodes);
   const t = tools.find((x) => x.id === top.tool);
-  if (!top.certain || d.secrets.length && top.tool !== "secrets" || !t || t.kind !== "op") return;
+  if (!top.certain || (secrets.length && top.tool !== "secrets") || !t || t.kind !== "op") return;
   const mode = t.chain.find((c) => c.id === top.mode) ?? t.chain[0];
   if (!mode) return;
   const r = await runner.run(mode.op, text, {}, { timeout: 3000 });
@@ -66,6 +68,8 @@ field.addEventListener("keydown", (e) => {
 });
 
 activated().then(async () => {
+  // The page exists for pasting; with a mouse or trackpad, the field is ready at once. Phones skip it so the keyboard stays closed.
+  if (matchMedia("(pointer: fine)").matches && !location.hash) field.focus();
   await index;
   const ids = [...new Set([...pins(), ...recents()])].filter((id) => tools.some((t) => t.id === id)).slice(0, 10);
   if (ids.length) {

@@ -13,7 +13,8 @@ export default function mount({ tool, runner, view, readOpts, onOptions }: Bench
     input.addEventListener("input", () => schedule());
     return { input, label: h("label", { for: id }, label) };
   };
-  const pattern = field("rx-pattern", "Pattern", { placeholder: String.raw`\b\w+@\w+\.\w+\b` });
+  const pattern = field("rx-pattern", "Pattern", { placeholder: String.raw`\b\w+@\w+\.\w+\b`, "aria-describedby": "rx-err" });
+  const err = h("p", { id: "rx-err", class: "field-err regex-err" });
   const flags = field("rx-flags", "Flags", { value: "g", placeholder: "gimsuvyd", size: "6", maxlength: "8", "aria-describedby": "rx-flags-help" });
   const repl = field("rx-repl", "Replace with", { placeholder: "$1, $<name>, $& (optional)" });
   const text = h("textarea", { id: "rx-text", class: "data", spellcheck: "false", autocomplete: "off", autocapitalize: "off", autocorrect: "off", placeholder: "Text to search" });
@@ -24,6 +25,7 @@ export default function mount({ tool, runner, view, readOpts, onOptions }: Bench
       h("div", { class: "regex-cell grow" }, pattern.label, h("div", { class: "regex-slashes" }, h("span", { "aria-hidden": "true" }, "/"), pattern.input, h("span", { "aria-hidden": "true" }, "/"))),
       h("div", { class: "regex-cell" }, flags.label, flags.input),
     ),
+    err,
     h("p", { id: "rx-flags-help", class: "regex-help" }, "g all matches, i ignore case, m ^ and $ per line, s dot matches newlines, u or v Unicode, y sticky, d indices"),
     h("div", { class: "regex-cell" }, repl.label, repl.input),
   );
@@ -77,7 +79,19 @@ export default function mount({ tool, runner, view, readOpts, onOptions }: Bench
   }
 
   function show(r: Result, subject: string, re2: boolean) {
-    body.classList.toggle("regex-stale", !r.ok);
+    // A bad pattern is reported next to the pattern, and the result pane says where to look.
+    const bad = !r.ok && r.error.hint !== "timeout" && !r.error.bug;
+    pattern.input.setAttribute("aria-invalid", String(bad));
+    err.replaceChildren();
+    body.classList.toggle("regex-stale", !r.ok && !bad);
+    if (bad) {
+      renderStatus(err, r);
+      status.replaceChildren();
+      marked.replaceChildren(h("span", { class: "empty" }, "No matches: fix the pattern first. The problem is shown under it."));
+      matchesBox.replaceChildren();
+      replSection.hidden = true;
+      return;
+    }
     if (!r.ok && r.error.hint === "timeout") {
       status.replaceChildren(h("span", { class: "err" }, `Stopped after 2 seconds: the pattern was still running. Nested quantifiers such as (a+)+ are the usual cause${re2 ? "." : "; RE2 cannot take this long, so try that flavour to check the pattern."}`));
       return;

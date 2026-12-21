@@ -53,12 +53,16 @@ function describeInput() {
     inStatus.append(h("span", {}, `${t.length.toLocaleString()} characters`), h("span", {}, `${lines.toLocaleString()} line${lines > 1 ? "s" : ""}`));
   }
   if (needsRun() && (file || input.value)) inStatus.append(h("span", {}, size() > LIVE_LIMIT ? "Large input: press Run" : "Press Run when ready"));
+  if (undo) inStatus.append(...undo);
 }
+
+/** "Cleared. Undo" after Sample or Clear, kept in the status line until the person edits the input. */
+let undo: Node[] | null = null;
 
 function emptyOutput() {
   last = null;
   out.classList.remove("stale");
-  out.replaceChildren(h("span", { class: "empty" }, needsRun() ? "Press Run to see the result." : "Paste or type on the left. The result appears here as you type."));
+  out.replaceChildren(h("span", { class: "empty" }, needsRun() ? "Press Run to see the result." : "The result appears here as you type."));
   outStatus.replaceChildren();
 }
 
@@ -71,7 +75,14 @@ function schedule() {
     emptyOutput();
     return;
   }
-  if (needsRun()) return;
+  if (needsRun()) {
+    // The shown result no longer matches the input until the person presses Run.
+    if (last) {
+      out.classList.add("stale");
+      outStatus.replaceChildren(h("span", {}, "Out of date: press Run to update."));
+    }
+    return;
+  }
   const wait = size() < DEBOUNCE_FROM ? 0 : 150;
   timer = window.setTimeout(run, wait);
 }
@@ -169,7 +180,7 @@ const outText = () => (last ? (typeof last.out === "string" ? last.out : Array.f
 
 async function copy() {
   if (!last) return announce("Nothing to copy yet.");
-  await copyText(outText(), copyBtn, announce);
+  await copyText(outText(), copyBtn.firstElementChild as HTMLElement, announce);
 }
 
 function primary() {
@@ -208,6 +219,25 @@ function onInput() {
 }
 let saveTimer = 0;
 
+/** Puts back what Sample or Clear replaced, from an Undo button in the input status line. */
+function offerUndo(what: string, before: { text: string; second?: string; file: File | null }) {
+  if (!before.text && !before.file && !before.second) return;
+  undo = [
+    h("span", {}, what),
+    h("button", { class: "btn quiet", type: "button", onclick: () => {
+      undo = null;
+      setFile(before.file);
+      if (!before.file) input.value = before.text;
+      if (second && before.second !== undefined) second.value = before.second;
+      onInput();
+      input.focus();
+    } }, "Undo"),
+  ];
+  describeInput();
+}
+
+const snapshot = () => ({ text: input.value, second: second?.value, file });
+
 function initSplit() {
   const apply = (pct: number) => {
     pct = Math.max(20, Math.min(80, pct));
@@ -219,25 +249,35 @@ function initSplit() {
   split.addEventListener("pointerdown", (e) => {
     split.setPointerCapture(e.pointerId);
     const box = panes.getBoundingClientRect();
-    const move = (ev: PointerEvent) => (pct = apply(((ev.clientX - box.left) / box.width) * 100));
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      moved ||= Math.abs(ev.clientX - e.clientX) > 3;
+      if (!moved) return;
+      pct = apply(((ev.clientX - box.left) / box.width) * 100);
+    };
     const up = () => {
       split.removeEventListener("pointermove", move);
+      // A click without a drag steps through three widths, for people who cannot drag (WCAG 2.5.7).
+      if (!moved) pct = apply(pct < 42 ? 50 : pct < 58 ? 65 : 35);
       store.setSplit(tool.id, pct);
     };
     split.addEventListener("pointermove", move);
     split.addEventListener("pointerup", up, { once: true });
   });
   split.addEventListener("keydown", (e) => {
-    const step = e.key === "ArrowLeft" ? -5 : e.key === "ArrowRight" ? 5 : 0;
-    if (!step) return;
+    const to = e.key === "ArrowLeft" ? pct - 5 : e.key === "ArrowRight" ? pct + 5 : e.key === "Home" ? 20 : e.key === "End" ? 80 : null;
+    if (to === null) return;
     e.preventDefault();
-    pct = apply(pct + step);
+    pct = apply(to);
     store.setSplit(tool.id, pct);
   });
 }
 
 export function start() {
-  input.addEventListener("input", onInput);
+  input.addEventListener("input", () => {
+    undo = null;
+    onInput();
+  });
   second?.addEventListener("input", schedule);
   form.addEventListener("input", () => {
     saveOptions();
@@ -255,21 +295,26 @@ export function start() {
     download(last.out, last.filename ?? `${tool.id}-output.${typeof last.out === "string" ? "txt" : "bin"}`);
   });
   $("sample")!.addEventListener("click", () => {
+    const before = snapshot();
     setFile(null);
     input.value = tool.sample;
     if (second && tool.secondInput?.sample) second.value = tool.secondInput.sample;
     onInput();
     if (needsRun()) void run();
+    offerUndo("Sample loaded.", before);
     input.focus();
   });
   $("clear")!.addEventListener("click", () => {
-    setFile(null);
+    const before = snapshot();
+    // Empty the field first: setFile schedules a run, which must see the empty input.
     input.value = "";
+    setFile(null);
     if (second && !tool.secondInput?.sample) second.value = "";
     store.saveInput(tool.id, "");
     runner.cancel();
     emptyOutput();
     describeInput();
+    offerUndo("Cleared.", before);
     input.focus();
   });
   $("open")?.addEventListener("click", () => fileInput?.click());

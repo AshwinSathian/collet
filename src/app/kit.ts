@@ -10,10 +10,10 @@ let uid = 0;
 
 export function textPane(o: { label: string; placeholder?: string; value?: string; rows?: number; onInput?: (v: string) => void; actions?: Node[] }) {
   const id = `kit-in-${++uid}`;
-  const area = h("textarea", { id, class: "data", spellcheck: "false", autocomplete: "off", autocapitalize: "off", autocorrect: "off", placeholder: o.placeholder, rows: o.rows });
+  const area = h("textarea", { id, class: "data", spellcheck: "false", autocomplete: "off", autocapitalize: "off", autocorrect: "off", placeholder: o.placeholder, rows: o.rows, "aria-describedby": `${id}-status` });
   area.value = o.value ?? "";
   if (o.onInput) area.addEventListener("input", () => o.onInput!(area.value));
-  const status = h("div", { class: "status", role: "status" });
+  const status = h("div", { class: "status", role: "status", id: `${id}-status` });
   const el = h("section", { class: "pane" },
     h("div", { class: "pane-head" }, h("label", { class: "title", for: id }, o.label), ...(o.actions ?? [])),
     h("div", { class: "pane-body" }, area),

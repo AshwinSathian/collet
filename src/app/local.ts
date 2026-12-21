@@ -1,4 +1,5 @@
 import { $, h } from "./ui";
+import { SITE } from "../data/site";
 
 // The Local panel: facts read from this page, each labelled with where it came from.
 
@@ -26,9 +27,9 @@ export async function open() {
   dialog.replaceChildren(
     h("div", { class: "local-head" }, h("h2", { id: "local-title" }, "What this page sent and received"), close),
     h("div", { class: "local-body" },
-      h("p", {}, others.length
-        ? `${others.length} request${others.length > 1 ? "s" : ""} went to another site. This should not happen; please report it.`
-        : `All ${entries.length} requests this page made went to ${location.host}. None went to another site.`),
+      others.length
+        ? h("p", {}, `${others.length} request${others.length > 1 ? "s" : ""} went to another site (${[...new Set(others.map((e) => new URL(e.name).host))].join(", ")}). This should not happen. A browser extension can cause it; if it is not that, `, h("a", { href: SITE.issues }, "please report it"), ".")
+        : h("p", {}, `All ${entries.length} requests this page made went to ${location.host}. None went to another site.`),
       h("details", {},
         h("summary", {}, "Requests, as the browser's Resource Timing list records them"),
         h("p", { class: "muted" }, "This list does not include the page itself or requests made inside the tool's worker; those load files from the same site."),

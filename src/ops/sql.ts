@@ -250,7 +250,7 @@ const csvCell = (v: unknown) => {
 
 export async function runSql(input: Data, o: Opts, ctx: Ctx): Promise<Result> {
   const { bundle, parts } = await unpack(input);
-  if (!bundle.query.trim()) return fail("The query is empty", { hint: "Write a query, for example SELECT * FROM a table listed on the left." });
+  if (!bundle.query.trim()) return fail("The query is empty", { hint: "Write a query, for example SELECT * FROM one of the tables listed under Data." });
   const sqlite = await load();
   const db = new sqlite.oo1.DB(":memory:");
   const from = new Map<string, string>();

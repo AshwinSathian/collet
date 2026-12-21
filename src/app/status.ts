@@ -7,7 +7,7 @@ export function renderStatusLite(el: HTMLElement, r: Result, ms?: number) {
   el.replaceChildren();
   if (r.ok) {
     for (const [k, v] of r.stats ?? []) el.append(h("span", {}, `${k}: ${v}`));
-    if (ms !== undefined) el.append(h("span", {}, `${Math.round(ms)} ms`));
+    if (ms !== undefined) el.append(h("span", {}, `Done in ${Math.round(ms)} ms`));
     for (const n of r.notes ?? []) el.append(h("span", { class: "note" }, n));
   } else if (r.error.bug) {
     el.append(h("span", { class: "bug" }, "This is a bug in Collet. ", h("a", { href: SITE.issues }, "Report it"), ` (${r.error.message})`));

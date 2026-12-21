@@ -101,7 +101,7 @@ export default function mount({ tool, runner, view }: BenchApi) {
 
   async function run() {
     if (!query.value.trim() && !files.length && !paste.value.trim()) {
-      result.replaceChildren(h("p", { class: "sq-empty" }, "Add a file or paste data on the left, write a query above, then press Run. Sample loads a small orders table."));
+      result.replaceChildren(h("p", { class: "sq-empty" }, "Add a file or paste data, write a query, then press Run. Sample loads a small orders table."));
       return;
     }
     clearTimeout(busy);
@@ -226,5 +226,5 @@ export default function mount({ tool, runner, view }: BenchApi) {
     }
   }) as EventListener);
   tables.replaceChildren(h("p", { class: "muted" }, "Tables appear after the first run."));
-  result.replaceChildren(h("p", { class: "sq-empty" }, "Add a file or paste data on the left, write a query above, then press Run. Sample loads a small orders table."));
+  result.replaceChildren(h("p", { class: "sq-empty" }, "Add a file or paste data, write a query, then press Run. Sample loads a small orders table."));
 }

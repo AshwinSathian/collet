@@ -43,7 +43,7 @@ export default function mount({ tool, runner, view }: BenchApi) {
   }
 
   function empty() {
-    results.replaceChildren(h("p", { class: "cert-empty" }, "Paste a PEM certificate, chain, CSR or key on the left, or open a .crt, .cer, .der or .pem file. ", h("button", { class: "btn quiet", type: "button", onclick: trySample }, "Try a sample")));
+    results.replaceChildren(h("p", { class: "cert-empty" }, "Paste a PEM certificate, chain, CSR or key, or open a .crt, .cer, .der or .pem file. ", h("button", { class: "btn quiet", type: "button", onclick: trySample }, "Try a sample")));
     outStatus.replaceChildren();
     input.status.replaceChildren();
   }

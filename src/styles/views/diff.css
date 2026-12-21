@@ -28,3 +28,6 @@
   .df-table mark { background: Highlight; color: HighlightText; }
   .df-del .df-code, .df-chg .df-l { text-decoration: line-through; }
 }
+
+/* On phones the panes stack; the inputs keep their own height so the result never covers them. */
+@media (max-width: 899px) { .df-inputs { flex: none; } }

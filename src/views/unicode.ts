@@ -33,7 +33,7 @@ export default function mount(api: BenchApi) {
   }
 
   function empty() {
-    body.replaceChildren(h("p", { class: "uni-empty" }, "Paste text on the left to see each code point, its bytes and any invisible, reordering or look-alike characters."));
+    body.replaceChildren(h("p", { class: "uni-empty" }, "Paste text to see each code point, its bytes and any invisible, reordering or look-alike characters."));
     status.replaceChildren();
   }
 

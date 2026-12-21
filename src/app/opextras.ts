@@ -57,9 +57,16 @@ export async function openShare() {
   const msg = h("p", { class: "muted", role: "status" });
   const copy = h("button", { class: "btn primary", type: "button" }, "Copy link");
   let url = "";
+  const warn = found.length
+    ? h("div", { class: "warn" },
+        h("p", {}, `The input contains ${found.length} thing${found.length > 1 ? "s" : ""} that look${found.length > 1 ? "" : "s"} like ${found.length > 1 ? "credentials" : "a credential"}: ${[...new Set(found.map((f) => f.label))].join(", ")}. Found by Collet's short list of rules, which will miss some.`),
+        h("label", {}, useRedacted, "Replace them with [REDACTED] in the link"))
+    : null;
 
   const build = async () => {
     const withInput = include.checked && text !== "";
+    // The credential warning matters only when the input goes into the link.
+    if (warn) warn.hidden = !withInput;
     const i = withInput ? (useRedacted.checked && found.length ? redact(text, scan(text)) : text) : undefined;
     const s = withInput && second ? (useRedacted.checked && found.length ? redact(second) : second) : undefined;
     const frag = await encode({ v: 1, t: tool.id, m: String(opts.mode ?? ""), o, ...(i !== undefined ? { i } : {}), ...(s ? { s } : {}) });
@@ -74,18 +81,14 @@ export async function openShare() {
     out.textContent = url;
     msg.textContent = withInput
       ? "The input is in the part of the link after #, which browsers do not send to Collet's server. It is still kept in browser history and in whatever app you paste the link into."
-      : "The link holds the tool and its settings, not your input. Keys and passwords are never put in links.";
+      : "The link holds the tool and its settings, not your input. Key and password options are never put in links.";
   };
 
   dialog.replaceChildren(
     h("div", { class: "local-head" }, h("h2", { id: "share-title" }, "Share a link to this tool"), h("button", { class: "btn quiet", type: "button", onclick: () => dialog!.close() }, "Close")),
     h("div", { class: "local-body" },
       text ? h("label", {}, include, "Include the input") : null,
-      found.length
-        ? h("div", { class: "warn" },
-            h("p", {}, `The input contains ${found.length} thing${found.length > 1 ? "s" : ""} that look${found.length > 1 ? "" : "s"} like ${found.length > 1 ? "credentials" : "a credential"}: ${[...new Set(found.map((f) => f.label))].join(", ")}. Found by Collet's short list of rules, which will miss some.`),
-            h("label", {}, useRedacted, "Replace them with [REDACTED] in the link"))
-        : null,
+      warn,
       out, msg,
       h("div", { class: "row" }, copy),
     ),

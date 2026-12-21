@@ -65,3 +65,6 @@ th.c-size .har-sort { text-align: right; }
 .har-sub .har-tk { padding-left: 0.8rem; }
 .har-link { all: unset; color: var(--accent); text-decoration: underline; cursor: pointer; font-variant-numeric: tabular-nums; }
 .har-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* On phones the name column needs the room: method, type and the waterfall are in the details. */
+@media (max-width: 599px) { .har-table .c-method, .har-table .c-type, .har-wf { display: none; } .har-table .c-time { width: 4.6rem; } .har-table .c-status { width: 3.4rem; } }

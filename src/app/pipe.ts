@@ -85,13 +85,24 @@ function move(i: number, d: number) {
   const [s] = steps.splice(i, 1);
   steps.splice(i + d, 0, s);
   render();
-  list.querySelectorAll<HTMLButtonElement>(".step-move button")[(i + d) * 3 + (d < 0 ? 0 : 1)]?.focus();
+  // Keep focus on the step: on the same arrow, or on the other one once the step reaches an end.
+  const btns = list.querySelectorAll<HTMLButtonElement>(".step-move button");
+  const up = btns[(i + d) * 3], down = btns[(i + d) * 3 + 1];
+  const same = d < 0 ? up : down;
+  (same.disabled ? (d < 0 ? down : up) : same)?.focus();
 }
 function remove(i: number) {
-  steps.splice(i, 1);
+  const [s] = steps.splice(i, 1);
   render();
-  announce(`Step ${i + 1} removed.`);
-  ($("add-step") as HTMLButtonElement).focus();
+  list.querySelector(".step.empty")?.remove();
+  // The removed step leaves a line in its place with Undo, so a slip costs one click.
+  const undo = h("button", { class: "btn quiet", type: "button", onclick: () => {
+    steps.splice(i, 0, s);
+    render();
+    list.querySelectorAll<HTMLButtonElement>(".step-move button")[i * 3 + 2]?.focus();
+  } }, "Undo");
+  list.children[i] ? list.children[i].before(h("li", { class: "step muted" }, `Step ${i + 1} (${s.tool.name}) removed. `, undo)) : list.append(h("li", { class: "step muted" }, `Step ${i + 1} (${s.tool.name}) removed. `, undo));
+  undo.focus();
 }
 
 async function run() {
@@ -126,10 +137,11 @@ async function share() {
     return { op: `${s.tool.id}:${s.mode}`, o };
   });
   const withInput = input.value && confirmInput();
-  const i = withInput ? (scan(input.value).length ? redact(input.value) : input.value) : undefined;
+  const secrets = withInput && scan(input.value).length > 0;
+  const i = withInput ? (secrets ? redact(input.value) : input.value) : undefined;
   const url = `${location.origin}/pipe#p=${await encode({ v: 1, p, ...(i !== undefined ? { i } : {}) })}`;
   if (url.length > MAX_LINK) return announce("The link would be too long. Leave the input out, or share it as a file.");
-  await copyText(url, $("pipe-share"), announce);
+  if ((await copyText(url, $("pipe-share"), announce)) && secrets) announce("Link copied. Values in the input that look like secrets were replaced with [REDACTED].");
 }
 const confirmInput = () => (document.getElementById("pipe-share-input") as HTMLInputElement | null)?.checked ?? false;
 
@@ -175,12 +187,20 @@ $("pipe-share")!.classList.remove("share-btn");
 $("pipe-share")!.addEventListener("click", () => void share());
 $("pipe-sample")!.addEventListener("click", async () => {
   await loaded;
+  const before = { steps, text: input.value };
   steps = [];
   input.value = "H4sIAAAAAAAAE6tWKi1OLVKyqlbKS8xNVbJSckxJVNJRKsrPSS1WsopWSkzJzcxT0lFKSS1Tiq3VUcrPVrIqKSpNrQUADgAiODkAAAA=";
   add("base64", "decode");
   add("compress", "decompress");
   add("jq", undefined, { filter: ".user.name" });
-  void run();
+  await run();
+  if (before.steps.length || before.text)
+    status.append(" ", h("button", { class: "btn quiet", type: "button", onclick: () => {
+      steps = before.steps;
+      input.value = before.text;
+      render();
+      status.textContent = "Your steps and input are back.";
+    } }, "Undo sample"));
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {

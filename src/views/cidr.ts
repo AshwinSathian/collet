@@ -31,9 +31,12 @@ export default function mount({ tool, runner, view, readOpts, onOptions }: Bench
   }
 
   function show(r: Result) {
-    renderStatus(status, r);
+    input.area.setAttribute("aria-invalid", String(!r.ok));
+    renderStatus(r.ok ? status : input.status, r);
+    (r.ok ? input.status : status).replaceChildren();
     if (!r.ok) {
       body.classList.add("stale");
+      status.replaceChildren(h("span", {}, "Out of date: fix the block first. The problem is shown under it."));
       return;
     }
     body.classList.remove("stale");

@@ -42,6 +42,9 @@ const ld = {
 const whenAttr = (c: Tool["options"][number]) => (c.when ? JSON.stringify(c.when) : undefined);
 const initial = { mode: tool.modes[0]?.id, ...Object.fromEntries(tool.options.map((c) => [c.id, c.default])) };
 const hiddenFor = (c: Tool["options"][number]) => !applies(c, initial);
+const si = tool.secondInput;
+const secondWhen = si?.when ? JSON.stringify(si.when) : undefined;
+const secondHidden = si ? !applies(si, initial) : false;
 ---
 <App title={`${tool.title} | Collet`} description={tool.description} path={path} current={tool.id}>
   <Fragment slot="head">
@@ -109,15 +112,21 @@ const hiddenFor = (c: Tool["options"][number]) => !applies(c, initial);
             )}
             <button class="btn quiet" type="button" id="clear">Clear</button>
           </div>
-          {tool.secondInput && (
-            <div class="second">
-              <label for="second">{tool.secondInput.label}</label>
-              <textarea id="second" class="data" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder={tool.secondInput.placeholder}></textarea>
+          {si && !si.below && (
+            <div class="second" data-when={secondWhen} hidden={secondHidden}>
+              <label for="second">{si!.label}</label>
+              <textarea id="second" class="data" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder={si!.placeholder}></textarea>
             </div>
           )}
           <div class="pane-body">
-            <textarea id="input" class="data" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="in-status"></textarea>
+            <textarea id="input" class="data" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="in-status" placeholder={tool.accept !== undefined ? "Paste or type here, or drop a file" : "Paste or type here"}></textarea>
           </div>
+          {si?.below && (
+            <div class="second" data-when={secondWhen} hidden={secondHidden}>
+              <label for="second">{si!.label}</label>
+              <textarea id="second" class="data" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder={si!.placeholder}></textarea>
+            </div>
+          )}
           <div class="status" id="in-status" role="status"></div>
         </section>
         <div class="split" id="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Pane width" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50"></div>
@@ -125,12 +134,12 @@ const hiddenFor = (c: Tool["options"][number]) => !applies(c, initial);
           <div class="pane-head">
             <h2 id="out-title">Output</h2>
             <button class="btn primary" type="button" id="run" hidden>Run <kbd data-mod>Ctrl</kbd><kbd>↵</kbd></button>
-            <button class="btn" type="button" id="copy">Copy</button>
+            <button class="btn" type="button" id="copy"><span>Copy</span><span class="kh"><kbd data-mod>Ctrl</kbd><kbd>↵</kbd></span></button>
             <button class="btn quiet" type="button" id="save">Save</button>
             <button class="btn quiet" type="button" id="then" aria-haspopup="dialog">Then…</button>
           </div>
           <div class="pane-body">
-            <pre id="out" class="out" tabindex="0" aria-labelledby="out-title" aria-describedby="out-status"><span class="empty">Paste or type on the left. The result appears here as you type.</span></pre>
+            <pre id="out" class="out" tabindex="0" aria-labelledby="out-title" aria-describedby="out-status"><span class="empty">{noInput ? "Press Run to see the result." : "The result appears here as you type."}</span></pre>
           </div>
           <div class="status" id="out-status" role="status"></div>
         </section>

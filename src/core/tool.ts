@@ -73,7 +73,8 @@ export interface Tool {
   /** Label for the input pane. */
   inputLabel?: string;
   /** Label for the second text input, for tools that compare or validate against something. */
-  secondInput?: { id: string; label: string; secret?: boolean; placeholder?: string; sample?: string };
+  /** `when` shows it only for some modes or option values; `below` puts it under the main input, for when the main input comes first. */
+  secondInput?: { id: string; label: string; secret?: boolean; placeholder?: string; sample?: string; when?: Record<string, string[]>; below?: boolean };
 }
 
 export const defineTool = (t: Tool) => t;

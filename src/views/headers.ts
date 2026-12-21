@@ -28,7 +28,7 @@ export default function mount({ tool, runner, view }: BenchApi) {
 
   const empty = () => {
     report = "";
-    body.replaceChildren(h("p", { class: "hd-empty" }, "Paste response or request headers on the left, one “Name: value” per line. The status line is optional. Or try the sample."));
+    body.replaceChildren(h("p", { class: "hd-empty" }, "Paste response or request headers, one “Name: value” per line. The status line is optional. Or try the sample."));
     status.replaceChildren();
     input.status.replaceChildren();
   };
