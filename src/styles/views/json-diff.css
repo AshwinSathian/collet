@@ -1,0 +1,14 @@
+.jd-inputs { flex: 1 1 50%; min-height: 220px; }
+.jd-inputs > .pane { min-height: 220px; }
+.jd-result { flex: 1 1 50%; min-height: 220px; border-top: 1px solid var(--line); }
+.jd-body { min-height: 100%; }
+.jd-body.stale { opacity: 0.55; }
+.jd-body > .out { min-height: 100%; }
+.jd-empty { margin: 0; padding: 12px; color: var(--muted); }
+.jd-table td:first-child { width: 1%; white-space: nowrap; }
+.jd-table td:nth-child(2) { width: 22%; }
+.jd-val { display: block; white-space: pre-wrap; }
+.jd-left { color: var(--error); }
+.jd-right { color: var(--ok); }
+.jd-none { color: var(--muted); }
+.jd-line { min-height: 24px; padding: 0 4px; margin-top: 2px; color: var(--muted); font: inherit; font-size: 0.75rem; }

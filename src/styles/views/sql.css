@@ -1,0 +1,32 @@
+.sq-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, 30%) minmax(0, 1fr); }
+.sq-side { border-right: 1px solid var(--line); }
+.sq-side-body { overflow: auto; padding: 10px 12px; gap: 10px; }
+.sq-drop { border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sq-drop p { margin: 0; color: var(--muted); flex: 1 1 160px; }
+.sq-drop.over { border-color: var(--accent); background: var(--selected-bg); }
+.sq-files { list-style: none; margin: 0; padding: 0; }
+.sq-files li { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
+.sq-files li .data { overflow-wrap: anywhere; flex: 1; }
+.sq-paste { display: flex; flex-direction: column; gap: 4px; }
+.sq-paste-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; color: var(--muted); }
+.sq-name input { width: 9em; font-family: var(--mono); }
+.sq-paste textarea { min-height: 96px; resize: vertical; border: 1px solid var(--line); border-radius: var(--radius); }
+.sq-h { font-size: var(--fs); margin: 4px 0 0; }
+.sq-table-info summary { cursor: pointer; padding: 3px 0; }
+.sq-tname { font-weight: 600; }
+.sq-use { margin: 2px 0 4px; }
+.sq-cols { list-style: none; margin: 0 0 6px; padding: 0 0 0 16px; font-size: var(--fs-data); }
+.sq-main { min-width: 0; }
+.sq-query { display: flex; border-bottom: 1px solid var(--line); }
+.sq-query textarea { flex: 1; min-height: 120px; resize: vertical; }
+.sq-result-head { border-top: 0; }
+.sq-result { flex: 1; min-height: 160px; }
+.sq-result.stale { opacity: 0.55; }
+.sq-empty { margin: 0; padding: 12px; color: var(--muted); }
+.sq-table td.sq-num { text-align: right; }
+.sq-null { color: var(--muted); font-style: italic; }
+@media (max-width: 899px) {
+  .sq-grid { grid-template-columns: minmax(0, 1fr); }
+  .sq-side { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+.sq-main .btn.primary kbd { color: inherit; border-color: currentColor; font-family: var(--ui); }
