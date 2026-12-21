@@ -152,6 +152,12 @@ const NOT_SECRET = /^(www-authenticate|access-control-allow-headers|access-contr
 const isSecretName = (n: string) => SECRET_NAME.test(n) && !NOT_SECRET.test(n);
 export const REDACTED = "[REDACTED]";
 
+/** Adds a secret and the forms it takes when percent-encoded, form-encoded or JSON-escaped. */
+function addForms(values: Set<string>, v: string) {
+  const pct = encodeURIComponent(v);
+  for (const form of [v, pct, pct.replace(/%20/g, "+"), JSON.stringify(v).slice(1, -1)]) values.add(form);
+}
+
 const mask = (v: string) => (v.length <= 8 ? `${v.length} chars` : `${v.slice(0, 4)}… ${v.length} chars`);
 
 function valueAt(root: J, path: (string | number)[]): string {
@@ -222,7 +228,10 @@ export function findSensitive(har: J, entries: J[], ctx?: Ctx): Item[] {
   for (const it of items) {
     const s = valueAt(har, it.path);
     const v = it.span ? s.slice(...it.span) : s;
-    if (v.length >= 12 && !v.includes(REDACTED)) values.add(v);
+    if (v.length < 12 || v.includes(REDACTED)) continue;
+    // An Authorization value is listed whole; its credential part is what gets echoed elsewhere.
+    const cred = /^(?:bearer|basic|token|digest)\s+(\S.{11,})$/i.exec(v)?.[1];
+    for (const x of cred ? [v, cred] : [v]) addForms(values, x);
   }
   if (values.size) {
     const taken = new Map<string, [number, number][]>();

@@ -20,6 +20,8 @@ export type Result =
       stats?: [string, string][];
       view?: unknown;
       filename?: string;
+      /** Column-aligned text, such as a hex dump: the output pane scrolls sideways instead of wrapping. */
+      nowrap?: boolean;
     }
   | { ok: false; error: OpError };
 

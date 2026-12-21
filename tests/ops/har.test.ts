@@ -88,6 +88,24 @@ describe("sanitising", () => {
     expect(clean.log.entries[1].request.url).toBe("https://shop.example/assets/index-4f2a9c.js");
   });
 
+  it("catches a secret again when it is percent-encoded, form-encoded or JSON-escaped elsewhere", () => {
+    const secret = ["sk_live_", "a/b+c d\"e", "51Hx9zQ"].join("");
+    const h = {
+      log: {
+        entries: [
+          { request: { method: "GET", url: "https://x.example/", headers: [{ name: "authorization", value: `Bearer ${secret}` }], queryString: [] }, response: { status: 200, headers: [], content: { text: "" } } },
+          {
+            request: { method: "POST", url: `https://x.example/a?t=${encodeURIComponent(secret)}`, headers: [], queryString: [], postData: { text: `k=${encodeURIComponent(secret).replace(/%20/g, "+")}` } },
+            response: { status: 200, headers: [], content: { text: `{"echo":"${JSON.stringify(secret).slice(1, -1)}"}` } },
+          },
+        ],
+      },
+    } as J;
+    applyItems(h, findSensitive(h, h.log.entries));
+    const out = JSON.stringify(h);
+    for (const form of [secret, encodeURIComponent(secret), JSON.stringify(secret).slice(1, -1)]) expect(out).not.toContain(form.slice(0, 20));
+  });
+
   it("every listed item is gone after applying, and the original stays untouched", () => {
     const h = parse();
     const entries = h.log.entries;

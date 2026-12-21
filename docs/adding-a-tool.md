@@ -37,7 +37,7 @@ interface Op {
 }
 ```
 
-- Return `ok(out, { lang, notes, stats, view, filename })` or `fail(message, { line, column, hint })` from `src/core/types.ts`. Use `asText(input)` / `asBytes(input)` to accept every input form.
+- Return `ok(out, { lang, notes, stats, view, filename, nowrap })` or `fail(message, { line, column, hint })` from `src/core/types.ts`. Use `asText(input)` / `asBytes(input)` to accept every input form.
 - A thrown exception is shown as a bug in Collet. Expected problems (bad input, wrong key) must be returned with `fail`, with a message that says what is wrong, where, and what would fix it.
 - `notes` tell the person something they would otherwise miss: what a conversion dropped, a weak setting, an expired token.
 - `view` carries structured data for bench views; it must survive `structuredClone`.
@@ -45,6 +45,8 @@ interface Op {
 - Node 24 lacks `Uint8Array.fromBase64`/`toHex` and `Temporal`: use `src/core/bytes.ts` and `getTemporal()` from `src/core/temporal.ts`.
 - Long loops over big inputs call `ctx.progress(fraction)` now and then and check `ctx.signal.aborted` at await points.
 - Import engines with a dynamic `import()` inside `run`, so a page loads only what it uses.
+- Set `nowrap: true` for column-aligned text such as a hex dump; the output pane then scrolls sideways instead of wrapping. JSON, YAML and CSV output never wrap.
+- A small text file opened in the bench is normally loaded into the editor as text. If any of the tool's modes has an op id ending in `File` (for example `base64.encodeFile`), every opened file goes to the op as exact bytes instead. Use this when line endings or a byte-order mark must survive.
 
 ## Detectors
 

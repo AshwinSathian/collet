@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromBase64, fromHex, toBase64, toHex, utf8 } from "../../src/core/bytes";
+import { EncodingError, fromBase64, fromHex, toBase64, toHex, utf8 } from "../../src/core/bytes";
 import { fromBase32, fromBase58, hexdump, ops, toBase32, toBase58 } from "../../src/ops/bytes";
 
 describe("bytes", () => {
@@ -118,5 +118,14 @@ describe("review fixes", () => {
     expect(() => fromBase32("ßA1")).toThrow("“ß” is not a Base32 character");
     const r = await dec("00x1");
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("error offsets point into the original text", () => {
+  it("Base64 padding in the middle", () => {
+    try { fromBase64("QU\nJD=\nRA=="); expect.unreachable(); } catch (e) { expect((e as EncodingError).at).toBe(5); }
+  });
+  it("hex with a prefix and separators", () => {
+    try { fromHex("0x0a:0b zz"); expect.unreachable(); } catch (e) { expect((e as EncodingError).at).toBe(8); }
   });
 });

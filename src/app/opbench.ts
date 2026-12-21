@@ -123,11 +123,12 @@ function show(r: Result, ms: number) {
   describeInput();
   if (typeof r.out === "string") {
     const text = r.out.length > OUT_PREVIEW ? r.out.slice(0, OUT_PREVIEW) : r.out;
-    out.classList.toggle("nowrap", r.lang === "json" || r.lang === "yaml" || r.lang === "csv");
+    out.classList.toggle("nowrap", !!r.nowrap || r.lang === "json" || r.lang === "yaml" || r.lang === "csv");
     paint(out, text, r.lang);
     const extra = r.out.length > OUT_PREVIEW ? [h("span", { class: "note" }, `Showing the first ${bytesLabel(OUT_PREVIEW)}. Save to get all ${bytesLabel(r.out.length)}.`)] : [];
     renderStatus(outStatus, r, ms, extra);
   } else {
+    out.classList.add("nowrap");
     paint(out, hexPreview(r.out));
     renderStatus(outStatus, r, ms, [h("span", {}, `${bytesLabel(r.out.length)} of binary data. Save it as a file, or copy it as hex.`)]);
   }

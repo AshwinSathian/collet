@@ -237,7 +237,7 @@ async function encode(input: Data, o: Opts, ctx: Ctx): Promise<Result> {
       break;
   }
   if (ctx.signal.aborted) return fail("Cancelled");
-  return ok(out, { notes, stats, filename: `bytes.${fmt === "dump" ? "hex.txt" : "txt"}` });
+  return ok(out, { notes, stats, filename: `bytes.${fmt === "dump" ? "hex.txt" : "txt"}`, nowrap: fmt === "dump" });
 }
 
 async function decode(input: Data, o: Opts): Promise<Result> {
