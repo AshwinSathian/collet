@@ -179,7 +179,7 @@ $("pipe-sample")!.addEventListener("click", async () => {
   input.value = "H4sIAAAAAAAAE6tWKi1OLVKyqlbKS8xNVbJSckxJVNJRKsrPSS1WsopWSkzJzcxT0lFKSS1Tiq3VUcrPVrIqKSpNrQUADgAiODkAAAA=";
   add("base64", "decode");
   add("compress", "decompress");
-  add("jq", undefined, {});
+  add("jq", undefined, { filter: ".user.name" });
   void run();
 });
 document.addEventListener("keydown", (e) => {

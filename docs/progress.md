@@ -10,8 +10,7 @@ Goal: ship Collet v1 per docs/plan.md and docs/superpowers/plans/2026-12-22-coll
 - Five builders in worktrees: A encode (base64 url escape bytes unicode compress), B crypto/web (jwt jwk hash password-hash keys random secrets cert), C time/numbers/text (uuid time cron number cidr color text regex), D data/code (convert jq json-schema json-diff json-viewer sql format diff + detect/json.ts), E web (headers har sourcemap sse).
 
 ## After merge, fix
-- pipe.ts sample: jq step needs the jq tool's filter option id (secondInput id) set to `.user.name`.
-- Bench views: add `initial` carried text to BenchApi and use it in views (carry into bench tools).
+- Done: pipe sample sets the jq filter; carried values fill a bench view's first text field or file input.
 - Home inline preview depends on detect/json.ts (from D).
 
 ## Still to do

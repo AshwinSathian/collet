@@ -63,6 +63,7 @@ For tools whose result is not text in a pane (tables, trees, side-by-side compar
 
 - Build the DOM inside `view` with `src/app/kit.ts` (`textPane`, `outPane`, `table`, `dl`, `section`, `sampleBtn`, `button`, `debounce`) and `h()` from `src/app/ui.ts`. Never set `innerHTML`, `outerHTML` or `insertAdjacentHTML`: the page's Trusted Types policy refuses them.
 - Run ops through `runner.run(opId, input, opts, { timeout })`. It resolves to `null` when a newer call replaced it; ignore those.
+- A value carried from the home page or another tool is put in the view's first `textarea` (or first file input, for a file) with an `input` (or `change`) event. Make that field the main input.
 - Put one `sampleBtn` in the view; the page test clicks the first `[data-sample]` and expects `check` somewhere in the view.
 - Every state needs a visible form: empty (what to paste), working (after 150 ms), error (what and where), result.
 - Status lines are `role="status"`. Every control has a visible label. Everything works by keyboard.

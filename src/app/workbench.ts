@@ -73,6 +73,7 @@ if (tool.kind === "bench") {
       view.replaceChildren();
       view.removeAttribute("aria-busy");
       mod.default({ tool, runner, view, readOpts, onOptions: (fn) => form.addEventListener("input", () => { syncWhen(); saveOptions(); fn(); }) });
+      await fillCarried(view);
       document.documentElement.dataset.ready = "";
     } catch {
       view.replaceChildren(h("p", { class: "ref", role: "alert" }, "This tool's code failed to load. Check your connection and ", h("button", { class: "btn", type: "button", onclick: () => location.reload() }, "Reload"), "."));
@@ -83,6 +84,29 @@ if (tool.kind === "bench") {
     (m) => m.start(),
     () => $("in-status")?.replaceChildren(h("span", { role: "alert" }, "This tool's code failed to load. Check your connection and reload the page.")),
   );
+}
+
+/**
+ * Puts a value carried from another page (the home page's detection, Then…) into the view's first text
+ * field, or its first file input for a file, and fires the event the view listens for.
+ */
+async function fillCarried(view: HTMLElement) {
+  const { take } = await import("./carry");
+  const value = await take(tool.id).catch(() => null);
+  if (value === null) return;
+  if (typeof value === "string") {
+    const area = view.querySelector<HTMLTextAreaElement>("textarea");
+    if (!area) return;
+    area.value = value;
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+  } else {
+    const input = view.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) return;
+    const dt = new DataTransfer();
+    dt.items.add(value);
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 }
 
 export interface BenchApi {
