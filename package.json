@@ -16,7 +16,7 @@
   },
   "scripts": {
     "dev": "astro dev --port 4360",
-    "build": "astro build && node scripts/stamp-sw.mjs",
+    "build": "astro build && node scripts/og.mjs && node scripts/stamp-sw.mjs",
     "serve": "wrangler dev --port 8817 --local",
     "test": "vitest run && playwright test",
     "test:unit": "vitest run",
@@ -58,6 +58,7 @@
     "@types/papaparse": "^5.5.3",
     "@types/punycode": "^2.1.4",
     "marked": "^18.4.2",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.3",
     "typescript-native": "npm:typescript@^7.1.2",
     "vitest": "^5.1.2",

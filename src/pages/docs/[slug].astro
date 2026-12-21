@@ -1,0 +1,17 @@
+---
+import { marked } from "marked";
+import App from "../../layouts/App.astro";
+
+const files = import.meta.glob<string>("../../docs/*.md", { query: "?raw", import: "default", eager: true });
+export function getStaticPaths() {
+  const all = import.meta.glob<string>("../../docs/*.md", { query: "?raw", import: "default", eager: true });
+  return Object.keys(all).map((k) => ({ params: { slug: k.split("/").pop()!.replace(/\.md$/, "") } }));
+}
+const { slug } = Astro.params;
+const raw = files[`../../docs/${slug}.md`];
+const [, title = slug, description = ""] = /^# (.+)\n\n(.+)\n/.exec(raw) ?? [];
+const html = await marked.parse(raw);
+---
+<App title={`${title} | Collet`} description={description.replace(/[*`\[\]]|\(.*?\)/g, "").slice(0, 158)} path={`/docs/${slug}`}>
+  <div class="home"><article class="ref doc" set:html={html} /></div>
+</App>

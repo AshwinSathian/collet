@@ -1,6 +1,7 @@
 ---
 interface Props { title: string; description: string; path: string }
 const { title, description, path } = Astro.props;
+import fontUrl from "../fonts/ahm.woff2?url";
 const canonical = new URL(path, Astro.site).href.replace(/\/$/, "") || Astro.site!.href;
 ---
 <!doctype html>
@@ -12,6 +13,12 @@ const canonical = new URL(path, Astro.site).href.replace(/\/$/, "") || Astro.sit
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fafbfc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161a1f" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
     <script is:inline src="/theme.js"></script>
     <slot name="head" />
   </head>

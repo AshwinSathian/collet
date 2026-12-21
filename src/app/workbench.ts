@@ -68,6 +68,7 @@ if (tool.kind === "bench") {
       view.replaceChildren();
       view.removeAttribute("aria-busy");
       mod.default({ tool, runner, view, readOpts, onOptions: (fn) => form.addEventListener("input", () => { syncWhen(); saveOptions(); fn(); }) });
+      document.documentElement.dataset.ready = "";
     } catch {
       view.replaceChildren(h("p", { class: "ref", role: "alert" }, "This tool's code failed to load. Check your connection and ", h("button", { class: "btn", type: "button", onclick: () => location.reload() }, "Reload"), "."));
     }

@@ -17,7 +17,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
 
-export const isMac = () => /Mac|iPhone|iPad/.test((navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform ?? navigator.platform);
+export const isMac = () => /mac|iphone|ipad/i.test((navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform ?? navigator.platform);
 
 /** Writes text to the clipboard and confirms on the button itself for two seconds. */
 export async function copyText(text: string, btn?: HTMLElement | null, say?: (m: string) => void) {

@@ -1,9 +1,9 @@
-import { test, expect } from "./fixtures";
+import { test, expect, openTool } from "./fixtures";
 import { TOOLS } from "./registry";
 
 for (const tool of TOOLS) {
   test(`${tool.id}: sample gives the expected output`, async ({ page }) => {
-    await page.goto(`/${tool.id}`);
+    await openTool(page, `/${tool.id}`);
     await expect(page.locator("h1")).toHaveText(tool.name);
     if (tool.kind === "bench") {
       await expect(page.locator("#view")).not.toHaveAttribute("aria-busy", "true");

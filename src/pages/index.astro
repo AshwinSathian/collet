@@ -1,0 +1,60 @@
+---
+import App from "../layouts/App.astro";
+import { GROUPS } from "../core/tool";
+import { TOOLS } from "../data/tools";
+import { SITE } from "../data/site";
+
+const ld = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": `${SITE.url}/#site`, name: SITE.name, url: SITE.url, description: "Developer tools that run in your browser.",
+      potentialAction: { "@type": "SearchAction", target: `${SITE.url}/?q={query}`, "query-input": "required name=query" } },
+    { "@type": "ItemList", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE.url}/${t.id}`, name: t.name })) },
+  ],
+};
+---
+<App title="Collet: developer tools that run in your browser" description="JSON, JWT, certificates, jq, SQL, hashes, regex, cron and more, in your browser. Paste anything and Collet names it. Nothing you paste leaves your machine." path="/">
+  <Fragment slot="head">
+    <meta property="og:title" content="Collet: developer tools that run in your browser" />
+    <meta property="og:description" content="Paste anything and Collet names it: JWT, certificate, timestamp, cron, HAR, JSON. Nothing you paste leaves your machine." />
+    <meta property="og:image" content={`${SITE.url}/og/home.png`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="search" type="application/opensearchdescription+xml" title="Collet" href="/opensearch.xml" />
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(ld)} />
+  </Fragment>
+  <div class="home">
+    <section class="paste" aria-labelledby="paste-title">
+      <h1 id="paste-title">Paste anything</h1>
+      <p class="muted">A token, a timestamp, a certificate, a cron line, a HAR file. Collet names it and opens the right tool. It all runs in this tab.</p>
+      <textarea id="paste" class="data" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="detected" placeholder="eyJhbGciOi…   1766400000   -----BEGIN CERTIFICATE-----   */5 * * * 1-5"></textarea>
+      <div id="detected" class="detected" role="status"></div>
+      <pre id="preview" class="out preview" hidden tabindex="0" aria-label="Preview"></pre>
+    </section>
+    <section class="lists" aria-label="Tools">
+      <div id="mine" class="mine" hidden>
+        <h2>Pinned and recent</h2>
+        <ul id="mine-list" class="chips"></ul>
+      </div>
+      <div class="groups">
+        {GROUPS.map((g) => {
+          const list = TOOLS.filter((t) => t.group === g.id);
+          return list.length ? (
+            <section aria-labelledby={`g-${g.id}`}>
+              <h2 id={`g-${g.id}`}>{g.name}</h2>
+              <ul>
+                {list.map((t) => (
+                  <li><a href={`/${t.id}`}><strong>{t.name}</strong><span>{t.blurb}</span></a></li>
+                ))}
+              </ul>
+            </section>
+          ) : null;
+        })}
+        <section aria-labelledby="g-more">
+          <h2 id="g-more">Chains</h2>
+          <ul><li><a href="/pipe"><strong>Pipeline</strong><span>Run tools one after another, such as Base64 decode, then gunzip, then jq, and share the chain as a link</span></a></li></ul>
+        </section>
+      </div>
+    </section>
+  </div>
+  <script>import "../app/home";</script>
+</App>

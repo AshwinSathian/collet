@@ -1,0 +1,31 @@
+---
+import App from "../layouts/App.astro";
+---
+<App title="Pipeline: chain developer tools | Collet" description="Run Collet's tools one after another on the same input, such as Base64 decode, then gunzip, then jq, and share the chain as a link. Runs in your browser." path="/pipe">
+  <div class="bench pipe" id="pipe">
+    <div class="head">
+      <h1>Pipeline</h1>
+      <p class="muted">Each step's output is the next step's input.</p>
+      <button class="btn quiet share-btn" type="button" id="pipe-share">Share link</button>
+    </div>
+    <div class="pipe-body">
+      <section class="pane pipe-input" aria-labelledby="pipe-in-title">
+        <div class="pane-head"><label class="title" id="pipe-in-title" for="pipe-input">Input</label><button class="btn quiet" type="button" id="pipe-sample">Sample</button></div>
+        <textarea id="pipe-input" class="data" spellcheck="false" autocomplete="off" autocapitalize="off" rows="6"></textarea>
+      </section>
+      <ol id="steps" class="steps" aria-label="Steps"></ol>
+      <div class="pipe-actions">
+        <button class="btn" type="button" id="add-step">Add a step</button>
+        <button class="btn primary" type="button" id="pipe-run">Run <kbd data-mod>Ctrl</kbd><kbd>↵</kbd></button>
+        <span id="pipe-status" role="status" class="muted"></span>
+      </div>
+    </div>
+  </div>
+  <article class="ref" slot="below" aria-labelledby="pipe-ref">
+    <h2 id="pipe-ref">About pipelines</h2>
+    <p>A pipeline runs tools in order on one input. A common one is a value from a log that is Base64-encoded gzip holding JSON: add <strong>Base64</strong> (decode), then <strong>Compress</strong> (decompress), then <strong>jq</strong> with a filter. Each step shows its output, so you can see where a chain goes wrong.</p>
+    <p>Steps pass text or bytes along as they are. A step that expects text reads bytes as UTF-8. A pipeline runs only when you press Run, including when it arrives from a link.</p>
+    <p><strong>Share link</strong> puts the steps and their settings in the part of the link after <code>#</code>. Keys and passwords are left out, and so is the input unless you include it.</p>
+  </article>
+  <script>import "../app/pipe";</script>
+</App>

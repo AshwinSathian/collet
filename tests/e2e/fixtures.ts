@@ -1,4 +1,4 @@
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 
 /** Every page test fails on a policy violation, a console error or an uncaught page error. */
 export const test = base.extend<{ problems: string[] }>({
@@ -25,3 +25,13 @@ export const test = base.extend<{ problems: string[] }>({
 const allowed = (text: string) => process.env.COLLET_URL !== undefined && /cdn-cgi\/challenge-platform/.test(text);
 
 export { expect };
+
+/** Opens a tool page and waits until its controls are wired. */
+export async function openTool(page: Page, path: string) {
+  await page.goto(path);
+  await page.locator("html[data-ready]").waitFor({ state: "attached" });
+}
+
+/** The modifier the page itself treats as Ctrl or Cmd. Playwright's device presets claim Windows or macOS regardless of the host. */
+export const mod = (page: Page) =>
+  page.evaluate(() => (/mac|iphone|ipad/i.test((navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform ?? navigator.platform) ? "Meta" : "Control"));

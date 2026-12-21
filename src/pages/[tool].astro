@@ -88,6 +88,7 @@ const hiddenFor = (c: Tool["options"][number]) => (c.when?.mode ? !c.when.mode.i
           </label>
         ))}
       </form>
+      {tool.kind === "op" && <button class="btn quiet share-btn" type="button" id="share" aria-haspopup="dialog">Share link</button>}
     </div>
 
     {tool.kind === "bench" ? (
@@ -124,6 +125,7 @@ const hiddenFor = (c: Tool["options"][number]) => (c.when?.mode ? !c.when.mode.i
             <button class="btn primary" type="button" id="run" hidden>Run <kbd data-mod>Ctrl</kbd><kbd>↵</kbd></button>
             <button class="btn" type="button" id="copy">Copy</button>
             <button class="btn quiet" type="button" id="save">Save</button>
+            <button class="btn quiet" type="button" id="then" aria-haspopup="dialog">Then…</button>
           </div>
           <div class="pane-body">
             <pre id="out" class="out" tabindex="0" aria-labelledby="out-title" aria-describedby="out-status"><span class="empty">Paste or type on the left. The result appears here as you type.</span></pre>
@@ -134,10 +136,13 @@ const hiddenFor = (c: Tool["options"][number]) => (c.when?.mode ? !c.when.mode.i
     )}
   </div>
 
-  <div class="mobile-bar" slot="mobile">
-    <button class="btn" type="button" id="m-paste">Paste</button>
-    <button class="btn primary" type="button" id="m-primary">Copy result</button>
-  </div>
+  {tool.kind === "op" && (
+    <div class="mobile-bar" slot="mobile">
+      <button class="btn" type="button" id="m-paste">Paste</button>
+      <button class="btn primary" type="button" id="m-primary">Copy result</button>
+      <button class="btn" type="button" id="m-share">Share</button>
+    </div>
+  )}
 
   <article class="ref" slot="below" aria-labelledby="ref-title">
     <p><a href="/">Collet</a> › {group.name}</p>

@@ -6,3 +6,4 @@ test-results/
 playwright-report/
 .scratch/
 .DS_Store
+.claude/

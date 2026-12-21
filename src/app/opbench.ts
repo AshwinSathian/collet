@@ -25,10 +25,12 @@ let file: File | null = null;
 let last: Extract<Result, { ok: true }> | null = null;
 let timer = 0;
 let busyTimer = 0;
+/** Set when input arrived from a share link: nothing runs until the person presses Run. */
+let held = false;
 
 const mode = () => tool.modes.find((m) => m.id === readOpts().mode) ?? tool.modes[0];
 const size = () => (file ? file.size : input.value.length);
-const needsRun = () => file !== null || mode().cost === "run" || size() > LIVE_LIMIT;
+const needsRun = () => held || file !== null || mode().cost === "run" || size() > LIVE_LIMIT;
 
 function current(): Data {
   return file ?? input.value;
@@ -76,6 +78,11 @@ function schedule() {
 
 async function run() {
   clearTimeout(timer);
+  if (held) {
+    held = false;
+    document.getElementById("held")?.remove();
+    showMode();
+  }
   const m = mode();
   const started = performance.now();
   clearTimeout(busyTimer);
@@ -304,24 +311,42 @@ export function start() {
       primary();
     }
   });
-  addEventListener("collet:set-input", ((e: CustomEvent<{ text?: string; file?: File }>) => {
-    if (e.detail.file) void takeFile(e.detail.file);
-    else {
-      setFile(null);
-      input.value = e.detail.text ?? "";
-      onInput();
-    }
-  }) as EventListener);
   initSplit();
-  activated().then(() => {
+  // Wired here, not in opextras, so a click before that module loads still works.
+  const extras = () => import("./opextras");
+  for (const id of ["share", "m-share"]) $(id)!.addEventListener("click", () => void extras().then((m) => m.openShare()));
+  $("then")!.addEventListener("click", () => void extras().then((m) => m.sendOn()));
+  document.documentElement.dataset.ready = ""; // the controls work from here on; page tests wait for it
+  activated().then(async () => {
     store.touchRecent(tool.id);
     restoreOptions();
+    if (await (await extras()).arrive()) return;
     const saved = store.loadInput(tool.id);
     if (saved && !input.value) input.value = saved;
-    dispatchEvent(new CustomEvent("collet:ready"));
     if (input.value || mode().noInput) onInput();
     else showMode();
   });
+}
+
+/** Loads input from a share link without running it. */
+export function hold(text: string, second?: string) {
+  held = true;
+  setFile(null);
+  input.value = text;
+  if (second !== undefined && $<HTMLTextAreaElement>("second")) $<HTMLTextAreaElement>("second")!.value = second;
+  panes.before(h("p", { class: "held", id: "held", role: "status" }, "This input came from a link. Check it, then press Run to see the result."));
+  showMode();
+  describeInput();
+  emptyOutput();
+}
+
+/** Replaces the input with carried text or a file. */
+export function load(value: string | File) {
+  if (typeof value === "string") {
+    setFile(null);
+    input.value = value;
+    onInput();
+  } else void takeFile(value);
 }
 
 export const workbench = {

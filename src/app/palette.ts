@@ -3,13 +3,14 @@ import { rank, type Entry } from "./search";
 import { pins, recents, setTheme, clearAll } from "./store";
 import { $, announce, h } from "./ui";
 
-interface IndexTool { id: string; name: string; group: string; blurb: string; aliases: string[] }
+interface IndexTool { id: string; name: string; group: string; blurb: string; aliases: string[]; kind: string }
 
 const dialog = $<HTMLDialogElement>("palette")!;
 let index: IndexTool[] | null = null;
 let failed = false;
 let results: Entry[] = [];
 let active = 0;
+let pick: ((id: string) => void) | null = null;
 
 const input = h("input", {
   type: "search", id: "pal-input", role: "combobox", "aria-expanded": "true", "aria-controls": "pal-list", "aria-autocomplete": "list",
@@ -24,23 +25,29 @@ const builtins = (): (Entry & { run(): void })[] => [
   { id: "theme-dark", label: "Theme: dark", aliases: ["dark mode"], kind: "action", run: () => { setTheme("dark"); announce("Dark theme on."); } },
   { id: "theme-system", label: "Theme: follow the system", aliases: ["auto theme"], kind: "action", run: () => { setTheme("system"); announce("Theme follows the system."); } },
   {
+    id: "offline", label: "Download everything for offline use", aliases: ["offline", "pwa", "cache"], kind: "action",
+    run: () => void downloadAll(),
+  },
+  {
     id: "clear-all", label: "Clear everything Collet stored in this browser", aliases: ["forget", "reset", "privacy"], kind: "action",
     run: () => { clearAll(); announce("Cleared. Collet has nothing stored in this browser now."); },
   },
 ];
 
-async function load() {
-  if (index || failed) return;
-  try {
-    const r = await fetch("/tools.json");
-    if (!r.ok) throw new Error(String(r.status));
-    index = (await r.json()) as IndexTool[];
-  } catch {
-    failed = true;
-  }
-}
+let loading: Promise<void> | null = null;
+const load = () =>
+  (loading ??= (async () => {
+    try {
+      const r = await fetch("/tools.json");
+      if (!r.ok) throw new Error(String(r.status));
+      index = (await r.json()) as IndexTool[];
+    } catch {
+      failed = true;
+    }
+  })());
 
 function entries(): (Entry & { run?: () => void })[] {
+  if (pick) return (index ?? []).filter((t) => t.kind === "op").map((t) => ({ id: t.id, label: t.name, hint: t.blurb, aliases: t.aliases, kind: "tool" as const }));
   const page = actions().map((a) => ({ id: `a:${a.id}`, label: a.label, hint: a.hint, aliases: a.aliases ?? [], kind: "action" as const, run: a.run }));
   const tools = (index ?? []).map((t) => ({ id: t.id, label: t.name, hint: t.blurb, aliases: t.aliases, kind: "tool" as const }));
   return [...page, ...tools, ...builtins()];
@@ -92,8 +99,10 @@ function setActive(i: number) {
 function choose(i: number) {
   const e = results[i] as (Entry & { run?: () => void }) | undefined;
   if (!e) return;
+  const p = pick;
   dialog.close();
-  if (e.run) void e.run();
+  if (p) p(e.id);
+  else if (e.run) void e.run();
   else location.href = `/${e.id}`;
 }
 
@@ -104,7 +113,11 @@ input.addEventListener("input", () => {
 input.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") setActive((active + 1) % Math.max(1, results.length));
   else if (e.key === "ArrowUp") setActive((active - 1 + results.length) % Math.max(1, results.length));
-  else if (e.key === "Enter") choose(active);
+  else if (e.key === "Enter") {
+    // Someone who types fast can press Enter before the tool list arrives.
+    if (index || failed) choose(active);
+    else void load().then(() => (render(), choose(active)));
+  }
   else return;
   e.preventDefault();
 });
@@ -115,9 +128,15 @@ dialog.addEventListener("click", (e) => {
 let opener: Element | null = null;
 dialog.addEventListener("close", () => (opener as HTMLElement | null)?.focus?.());
 
-export async function open(query = "") {
+dialog.addEventListener("close", () => (pick = null));
+
+/** Opens the palette. With `onPick`, it lists tools only and hands the chosen id back. */
+export async function open(query = "", onPick?: (id: string) => void) {
+  pick = onPick ?? null;
+  input.placeholder = pick ? "Send the output to…" : "Search tools and actions";
   if (dialog.open) return input.select();
-  opener = document.activeElement;
+  // Safari does not focus a button on click, so fall back to the button that opens the palette.
+  opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.getElementById("open-palette");
   input.value = query;
   active = 0;
   render();
@@ -125,4 +144,22 @@ export async function open(query = "") {
   input.focus();
   await load();
   render();
+}
+
+async function downloadAll() {
+  try {
+    const files = (await (await fetch("/offline-files.json")).json()) as string[];
+    const pages = await caches.keys().then((k) => k.find((x) => x.startsWith("collet-pages-")));
+    const assets = await caches.open("collet-assets");
+    const pc = pages ? await caches.open(pages) : null;
+    let done = 0;
+    for (const f of files) {
+      const r = await fetch(f);
+      if (r.ok) await (f.startsWith("/_astro/") ? assets : pc ?? assets).put(f, r);
+      if (++done % 20 === 0) announce(`Saved ${done} of ${files.length} files…`);
+    }
+    announce(`Saved ${files.length} files. Every tool now works offline in this browser.`);
+  } catch {
+    announce("The download stopped. Check your connection and try again.");
+  }
 }
