@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { ops } from "../../src/ops/jq";
+import { JQ_LIMIT, ops, runJq } from "../../src/ops/jq";
 import tool from "../../src/tools/jq";
 
 const ctx = { signal: new AbortController().signal, progress() {} };
 const jq = (input: string, filter: string, o = {}) => ops.run.run(input, { filter, raw: false, compact: false, slurp: false, sort: false, ...o }, ctx);
 
 describe("jq.run", () => {
+  it("refuses input over the limit with a way forward instead of aborting", async () => {
+    const big = "[" + "1,".repeat(JQ_LIMIT / 2) + "1]";
+    const r = await runJq(big, { filter: "." });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.message).toMatch(/jq here takes up to 16(\.0)? MB/);
+  });
+
   it("runs the sample filter and keeps 64-bit ids", async () => {
     const r = await jq(tool.sample, tool.secondInput!.sample!);
     expect(r.ok && r.out).toContain(tool.check);

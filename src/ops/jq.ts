@@ -22,6 +22,9 @@ export function jqError(stderr: string, exitCode: number): Result {
   return fail(first.replace(/^jq: (error: )?/, "jq: "));
 }
 
+export const JQ_LIMIT = 16 * 1024 * 1024;
+const tooBig = (n: number) => `This input is ${bytesLabel(n)}; jq here takes up to ${bytesLabel(JQ_LIMIT)}.`;
+
 export async function runJq(text: string, o: Opts): Promise<Result> {
   const filter = String(o.filter ?? "").trim() || ".";
   if (!text.trim() && o.slurp !== true) return fail("The input is empty", { hint: "Paste JSON. Several values one after another are fine." });
@@ -30,8 +33,17 @@ export async function runJq(text: string, o: Opts): Promise<Result> {
   if (o.compact === true) flags.push("-c");
   if (o.slurp === true) flags.push("-s");
   if (o.sort === true) flags.push("-S");
+  // jq's WebAssembly build has a fixed memory and aborts at about 20 MB of JSON (measured with scripts/limits.mjs).
+  if (text.length > JQ_LIMIT) return fail(tooBig(text.length), { hint: "Filter a smaller part, or query the file with the SQL tool, which reads JSON of any size your browser can hold." });
   const jq = await load();
-  const r = jq.raw(text, filter, flags);
+  let r: ReturnType<Jq["raw"]>;
+  try {
+    r = jq.raw(text, filter, flags);
+  } catch (e) {
+    if (!/Aborted|memory/i.test(String(e))) throw e;
+    engine = null; // an aborted instance cannot be reused
+    return fail("jq ran out of memory on this input.", { hint: "Filter a smaller part, or query the file with the SQL tool." });
+  }
   if (r.exitCode !== 0 && !r.stdout) return jqError(r.stderr, r.exitCode);
   const out = r.stdout.replace(/\n$/, "");
   const notes: string[] = [];

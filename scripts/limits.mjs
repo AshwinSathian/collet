@@ -14,8 +14,15 @@ const jsonOf = (bytes) => {
 };
 
 /** Each case opens a file of the given size in a tool and presses Run. */
+const option = (name, value) => (page) => page.locator(`#opts [name="${name}"]`).selectOption(value);
+
 export const CASES = [
   { tool: "json", label: "JSON: format", file: "data.json", make: jsonOf, sizes: [1, 10, 50, 100] },
+  { tool: "jq", label: "jq: `.[0]`", file: "data.json", make: jsonOf, sizes: [1, 10, 15, 20], prepare: (page) => page.locator("#second").fill(".[0]") },
+  { tool: "convert", label: "Convert: JSON to YAML", file: "data.json", make: jsonOf, sizes: [1, 10, 50, 100], prepare: option("to", "yaml") },
+  { tool: "hash", label: "Hash: every digest", file: "data.bin", make: jsonOf, sizes: [10, 100, 500] },
+  { tool: "compress", label: "Compress: gzip", file: "data.json", make: jsonOf, sizes: [10, 100, 500] },
+  { tool: "base64", label: "Base64: encode", file: "data.bin", make: jsonOf, sizes: [10, 50, 100] },
 ];
 
 const browser = await chromium.launch();
@@ -39,10 +46,11 @@ for (const c of CASES) {
     if (await run.isVisible()) await run.click();
     let result;
     try {
-      await page.locator("#out-status").filter({ hasText: /\d ms|error|failed|memory|crash/i }).waitFor({ timeout: 120_000 });
-      const status = await page.locator("#out-status").innerText();
-      const ok = /\d ms/.test(status) && !(await page.locator("#out-status [data-kind=error], #out-status .err").count());
-      result = ok ? `${((Date.now() - t0) / 1000).toFixed(1)} s` : `fails: ${status.split("\n")[0].slice(0, 80)}`;
+      // A result shows its time in the output status; a refusal or failure shows in the input status.
+      const timed = page.locator("#out-status").filter({ hasText: /\d ms/ });
+      const failed = page.locator("#in-status .err, #in-status [role=alert]");
+      await Promise.race([timed.waitFor({ timeout: 120_000 }), failed.first().waitFor({ timeout: 120_000 })]);
+      result = (await failed.count()) ? `refused: ${(await failed.first().innerText()).split("\n")[0].slice(0, 90)}` : `${((Date.now() - t0) / 1000).toFixed(1)} s`;
     } catch {
       result = "over 2 min";
     }
