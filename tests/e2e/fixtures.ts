@@ -27,7 +27,7 @@ export const test = base.extend<{ problems: string[] }>({
 const allowed = (text: string) =>
   process.env.COLLET_URL !== undefined &&
   (/cdn-cgi\/challenge-platform/.test(text) ||
-    /^Executing inline script violates|^Refused to execute a script because its hash|^CSP violation: script-src-elem inline /.test(text));
+    /^Executing inline script violates|^Refused to execute a script because its hash|^CSP violation: script-src-elem inline |blocked an inline script \(script-src-elem\)/.test(text));
 
 export { expect };
 
