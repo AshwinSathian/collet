@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from "node:crypto";
+import { createHmac, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { ops } from "../../src/ops/jwt";
 import { detectors } from "../../src/detect/jwt";
@@ -142,4 +142,24 @@ describe("jwt edge cases", () => {
     const set = JSON.stringify({ keys: [{ kty: "oct", k: "AAAA" }, { ...publicKey.export({ format: "jwk" }), kid: "x" }] });
     expect(await run("verify", es, { key: set })).toMatchObject({ ok: false, error: { message: expect.stringContaining("does not match") } });
   });
+});
+
+describe("algorithm confusion", () => {
+  const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
+  const forged = (secret: string) => {
+    const h = b64u(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const p = b64u(JSON.stringify({ sub: "admin" }));
+    return `${h}.${p}.${b64u(createHmac("sha256", secret).update(`${h}.${p}`).digest())}`;
+  };
+  const { publicKey } = generateKeyPairSync("ed25519");
+  const x = Buffer.from((publicKey.export({ format: "jwk" }) as { x: string }).x, "base64url");
+  const sshLine = `ssh-ed25519 ${Buffer.concat([Buffer.from([0, 0, 0, 11]), Buffer.from("ssh-ed25519"), Buffer.from([0, 0, 0, 32]), x]).toString("base64")} me@host`;
+  const labelled = "Public key:\n" + (publicKey.export({ format: "pem", type: "spki" }) as string);
+  for (const [name, key] of [["an OpenSSH public key line", sshLine], ["a PEM block after a label", labelled]]) {
+    it(`refuses ${name} as an HS secret`, async () => {
+      const r = await run("verify", forged(key), { key });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.message).toContain("algorithm confusion");
+    });
+  }
 });

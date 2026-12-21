@@ -52,8 +52,18 @@ document.addEventListener("keydown", (e) => {
     openPalette();
   }
 });
-const q = new URLSearchParams(location.search).get("q");
-if (q) openPalette(q);
+// Browser search (opensearch.xml) puts the query after #, so what is typed never reaches the server.
+const q = /^#q=(.*)$/.exec(location.hash)?.[1];
+if (q !== undefined) {
+  history.replaceState(null, "", location.pathname + location.search);
+  let query = q.replace(/\+/g, " ");
+  try {
+    query = decodeURIComponent(query);
+  } catch {
+    /* a stray % is kept as typed */
+  }
+  openPalette(query);
+}
 
 $("local-btn")!.addEventListener("click", () => void import("./local").then((m) => m.open(), loadFailed));
 

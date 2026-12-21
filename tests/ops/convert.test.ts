@@ -140,3 +140,28 @@ describe("registry entries of the data tools", () => {
     expect(t.prose).not.toMatch(/\b(safe|secure|100%|seamless|powerful|blazing)\b/i);
   });
 });
+
+describe("nothing changes silently", () => {
+  const conv = async (s: string, o: Record<string, string>) => {
+    const r = await run(s, o);
+    if (!r.ok) throw new Error(r.error.message);
+    return { out: r.out as string, notes: r.notes ?? [] };
+  };
+  it("keeps __proto__ keys in CSV, TOML and XML output", async () => {
+    expect((await conv('[{"__proto__":7,"b":1}]', { from: "json", to: "csv" })).out).toBe("__proto__,b\n7,1");
+    expect((await conv('{"__proto__":7,"b":1}', { from: "json", to: "toml" })).out).toContain("__proto__ = 7");
+    expect((await conv('{"r":{"__proto__":"x"}}', { from: "json", to: "xml" })).out).toContain("<__proto__>x</__proto__>");
+  });
+  it("notes numbers JSON cannot hold, duplicate keys, column clashes and renamed CSV headers", async () => {
+    expect((await conv('{"x":1e400,"z":1e-400}', { from: "json", to: "json" })).notes.join(" ")).toMatch(/infinite.*became null[\s\S]*|too small/);
+    expect((await conv("x: .inf", { from: "yaml", to: "json" })).notes.join(" ")).toContain("became null");
+    expect((await conv('{"a":1,"a":2}', { from: "json", to: "yaml" })).notes.join(" ")).toContain("duplicate key");
+    expect((await conv('{"a":{"b":1},"a.b":2}', { from: "json", to: "csv" })).notes.join(" ")).toContain("same column name");
+    expect((await conv("a,a,b\n1,2,3", { from: "csv", to: "json" })).notes.join(" ")).toContain("became “a_1”");
+  });
+  it("decodes XML character references and refuses names the parser rejects", async () => {
+    expect((await conv("<a>&#169;&#x41;</a>", { from: "xml", to: "json" })).out).toContain('"©A"');
+    const r = await run("<r><__proto__>1</__proto__></r>", { from: "xml", to: "json" });
+    expect(r.ok).toBe(false);
+  });
+});

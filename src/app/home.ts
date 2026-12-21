@@ -72,7 +72,5 @@ activated().then(async () => {
     $("mine")!.hidden = false;
     $("mine-list")!.replaceChildren(...ids.map((id) => h("li", {}, h("a", { href: `/${id}` }, (pins().includes(id) ? "★ " : "") + name(id)))));
   }
-  const q = new URLSearchParams(location.search).get("paste");
-  if (q) field.value = q;
   if (field.value) void update();
 });

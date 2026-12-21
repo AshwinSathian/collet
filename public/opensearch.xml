@@ -3,5 +3,5 @@
   <ShortName>Collet</ShortName>
   <Description>Search Collet's developer tools</Description>
   <InputEncoding>UTF-8</InputEncoding>
-  <Url type="text/html" template="https://collet.ashwinsathian.com/?q={searchTerms}" />
+  <Url type="text/html" template="https://collet.ashwinsathian.com/#q={searchTerms}" />
 </OpenSearchDescription>

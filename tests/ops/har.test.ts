@@ -134,3 +134,23 @@ describe("har detector", async () => {
     expect(detectors[0].test('{"name": "x"}')).toBeNull();
   });
 });
+
+describe("secret header and query names", () => {
+  it("treats names ending in -key or _key as secrets", () => {
+    const value = "3f9a1c7e5b2d4a6c8e0f1a3b5c7d9e1f";
+    const h = {
+      log: {
+        entries: [
+          {
+            request: { method: "GET", url: `https://api.example/x?subscription-key=${value}`, headers: [{ name: "Ocp-Apim-Subscription-Key", value }, { name: "x-functions-key", value: "Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MA==" }], queryString: [{ name: "subscription-key", value }] },
+            response: { status: 200, headers: [], content: { text: "" } },
+          },
+        ],
+      },
+    } as J;
+    applyItems(h, findSensitive(h, h.log.entries));
+    const out = JSON.stringify(h);
+    expect(out).not.toContain(value);
+    expect(out).not.toContain("Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MA==");
+  });
+});

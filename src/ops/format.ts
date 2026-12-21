@@ -52,6 +52,7 @@ async function prettier(text: string, o: Opts, l: (typeof LANGS)[string]): Promi
     if (at || /SyntaxError|Unexpected|Unterminated|expected/i.test(err.message ?? "")) {
       return fail(firstLine(err.message ?? "Syntax error"), { line: at?.line, column: at?.column, hint: `Prettier could not parse this as ${l.name}. Check the language choice.` });
     }
+    if (e instanceof RangeError) return fail("The input is nested too deeply for Prettier to format.", { hint: "Prettier works recursively; split the input or reduce the nesting." });
     throw e;
   }
 }

@@ -69,10 +69,24 @@ export function diffJson(a: Node, b: Node, ta: string, tb: string): Change[] {
   return out;
 }
 
-/** Leaves are equal when their values are: 1.0 equals 1, "\u00e9" equals "é". Big integers compare exactly. */
+/** Leaves are equal when their values are: 1.0 equals 1e0, "\u00e9" equals "é". Numbers compare as exact decimals, never as doubles. */
 function same(x: Node, y: Node) {
   if (x.t !== y.t || !("raw" in x) || !("raw" in y)) return false;
-  return x.raw === y.raw || toValue(x) === toValue(y);
+  if (x.raw === y.raw) return true;
+  if (x.t === "n") return decimal(x.raw) === decimal(y.raw);
+  return toValue(x) === toValue(y);
+}
+
+/** A JSON number's exact value as sign, significant digits and exponent: "1.50e2" and "150" both give "+15e1". */
+export function decimal(raw: string): string {
+  const m = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(raw);
+  if (!m) return raw;
+  const digits = (m[2] + (m[3] ?? "")).replace(/^0+/, "");
+  if (!digits) return "0";
+  const trimmed = digits.replace(/0+$/, "");
+  // value = digits × 10^(exp − fraction length); moving trailing zeros into the exponent.
+  const exp = BigInt(m[4] ?? 0) - BigInt((m[3] ?? "").length) + BigInt(digits.length - trimmed.length);
+  return `${m[1] ? "-" : "+"}${trimmed}e${exp}`;
 }
 
 /** 1-based line of an offset, by binary search over line starts. */

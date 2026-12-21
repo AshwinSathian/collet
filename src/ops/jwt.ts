@@ -100,6 +100,12 @@ function secretBytes(s: string, enc: unknown): Uint8Array {
   return utf8(s);
 }
 
+/** A PEM block anywhere in the text, an OpenSSH public key line, or an RSA/EC/OKP JWK: never an HMAC secret. */
+const looksAsymmetric = (t: string) =>
+  /-----BEGIN [A-Z0-9 ]*(PUBLIC KEY|PRIVATE KEY|CERTIFICATE|CERTIFICATE REQUEST)-----/.test(t) ||
+  /^\s*(ssh-(rsa|ed25519|dss)|ecdsa-sha2-|sk-(ssh|ecdsa)-)\S*\s+AAAA/m.test(t) ||
+  /"kty"\s*:\s*"(RSA|EC|OKP)"/.test(t);
+
 type JoseKey = CryptoKey | Uint8Array | ((h: { kid?: string; alg?: string }) => Promise<CryptoKey>);
 
 /** The key for verifying (public) or signing (private), and what it is. */
@@ -109,7 +115,7 @@ async function keyFor(text: string, alg: string, use: "verify" | "sign", o: Opts
   if (!t) throw new KeyError(use === "verify" ? "Paste the key in the Key field: the shared secret for HS algorithms, or a public key, certificate, JWK or JWKS." : "Paste the signing key in the Key field: a secret for HS algorithms, otherwise a private key (PEM or JWK).");
   const notes: string[] = [];
   if (alg.startsWith("HS")) {
-    if (t.startsWith("-----BEGIN") || /^\{[\s\S]*"kty"\s*:\s*"(RSA|EC|OKP)"/.test(t)) throw new KeyError(`${alg} uses a shared secret, but the Key field holds a public or private key. A token whose header says HS but is checked with a public key is a known attack (algorithm confusion).`);
+    if (looksAsymmetric(t)) throw new KeyError(`${alg} uses a shared secret, but the Key field holds a public or private key. A token whose header says HS but is checked with a public key is a known attack (algorithm confusion).`);
     let bytes: Uint8Array;
     if (t.startsWith("{")) {
       const [k] = await readKeys(t);

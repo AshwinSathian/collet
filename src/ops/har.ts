@@ -147,7 +147,7 @@ export interface Item {
   span?: [number, number];
 }
 
-const SECRET_NAME = /^(authorization|proxy-authorization|cookie|set-cookie|code|key|sig|signature|auth)$|token|secret|passw|pwd|api[-_]?key|apikey|session|sessid|credential|csrf|xsrf|jwt|bearer|private[-_]?key|x-auth|auth[-_]?(key|token)|-signature$/i;
+const SECRET_NAME = /^(authorization|proxy-authorization|cookie|set-cookie|code|key|sig|signature|auth)$|token|secret|passw|pwd|api[-_]?key|apikey|session|sessid|credential|csrf|xsrf|jwt|bearer|private[-_]?key|x-auth|auth[-_]?(key|token)|-signature$|[-_.]key$|[-_]sig$/i;
 const NOT_SECRET = /^(www-authenticate|access-control-allow-headers|access-control-expose-headers)$/i;
 const isSecretName = (n: string) => SECRET_NAME.test(n) && !NOT_SECRET.test(n);
 export const REDACTED = "[REDACTED]";

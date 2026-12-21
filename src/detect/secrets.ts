@@ -19,7 +19,7 @@ interface Rule {
 }
 
 const RULES: Rule[] = [
-  { id: "private-key", label: "Private key", re: /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/g },
+  { id: "private-key", label: "Private key", re: /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----(?:[^-]|-(?!----)){0,16384}-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/g },
   { id: "aws-key-id", label: "AWS access key ID", re: /\b(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}\b/g },
   { id: "aws-secret", label: "AWS secret access key", re: /aws_?secret_?access_?key["']?\s*[:=]\s*["']?([A-Za-z0-9/+=]{40})/gi, group: 1 },
   { id: "github", label: "GitHub token", re: /\b(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{60,255})\b/g },
@@ -34,11 +34,12 @@ const RULES: Rule[] = [
   { id: "jwt", label: "JSON Web Token", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g },
   { id: "bearer", label: "Bearer token", re: /\bAuthorization:\s*Bearer\s+([A-Za-z0-9._~+/=-]{16,})/gi, group: 1 },
   { id: "basic", label: "Basic auth credentials", re: /\bAuthorization:\s*Basic\s+([A-Za-z0-9+/=]{8,})/gi, group: 1 },
-  { id: "url-credentials", label: "Password in a URL", re: /\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:([^/\s@]+)@/gi, group: 1 },
+  { id: "url-credentials", label: "Password in a URL", re: /\b[a-z][a-z0-9+.-]{0,30}:\/\/[^/\s:@]{1,256}:([^/\s@]{1,256})@/gi, group: 1 },
   {
     id: "assignment",
     label: "Secret-looking value",
-    re: /\b[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|client[_-]?secret|access[_-]?key|private[_-]?key)[\w.-]*["']?\s*[:=]\s*["']?([^\s"',;]{8,})/gi,
+    // Anchored on the keyword, not on a name prefix: a leading [\w.-]* run backtracks quadratically over text like "a.a.a.…".
+    re: /(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|client[_-]?secret|access[_-]?key|private[_-]?key)[\w.-]{0,48}["']?\s*[:=]\s*["']?([^\s"',;]{8,})/gi,
     group: 1,
     entropy: 3,
   },

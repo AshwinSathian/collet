@@ -66,3 +66,12 @@ describe("format", () => {
     expect(!r.ok && r.error.message).toBe("The input is empty");
   });
 });
+
+describe("deep nesting", () => {
+  it("reports nesting Prettier cannot handle instead of throwing", async () => {
+    const { ops } = await import("../../src/ops/format");
+    const deep = "[".repeat(5000) + "]".repeat(5000);
+    const r = await ops.format.run(deep, { lang: "json" }, { signal: new AbortController().signal, progress() {} });
+    expect(r.ok).toBe(false);
+  });
+});

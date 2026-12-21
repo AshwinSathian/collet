@@ -58,12 +58,16 @@ interface Read {
 
 function fromJsonNode(root: Node, notes: string[]) {
   let rounded = 0;
+  let tiny = 0;
   const walk = (n: Node) => {
-    if (n.t === "n" && /[.eE]/.test(n.raw) && n.raw.replace(/^-|[eE].*$/g, "").replace(".", "").replace(/^0+/, "").length > 17) rounded++;
+    if (n.t === "n" && !Number.isFinite(Number(n.raw))) return; // becomes Infinity; the writer says what it did with it
+    if (n.t === "n" && Number(n.raw) === 0 && /[1-9]/.test(n.raw.replace(/[eE].*$/, ""))) tiny++;
+    else if (n.t === "n" && /[.eE]/.test(n.raw) && n.raw.replace(/^-|[eE].*$/g, "").replace(".", "").replace(/^0+/, "").length > 17) rounded++;
     else if (n.t === "a") n.v.forEach(walk);
     else if (n.t === "o") n.k.forEach(([, v]) => walk(v));
   };
   walk(root);
+  if (tiny) notes.push(`${tiny} number${tiny > 1 ? "s are" : " is"} too small for a double and became 0.`);
   if (rounded) notes.push(`${rounded} decimal number${rounded > 1 ? "s have" : " has"} more than 17 significant digits and ${rounded > 1 ? "were" : "was"} rounded to the nearest double.`);
   return toValue(root);
 }
@@ -75,6 +79,7 @@ async function read(text: string, from: Format, o: Opts): Promise<Read> {
       try {
         const p = parseJson(text, true);
         if (p.comments) notes.push(`${p.comments} comment${p.comments > 1 ? "s were" : " was"} dropped.`);
+        if (p.duplicates.length) notes.push(`${p.duplicates.length} duplicate key${p.duplicates.length > 1 ? "s" : ""} (first “${p.duplicates[0].key}”): the last value of each was kept.`);
         return { value: fromJsonNode(p.root, notes), notes };
       } catch (e) {
         if (e instanceof JsonError) {
@@ -160,6 +165,8 @@ async function read(text: string, from: Format, o: Opts): Promise<Read> {
       if (bad) throw new InputError(`${bad.message}${bad.row !== undefined ? ` (data row ${bad.row + 1})` : ""}`, undefined, undefined, "A quoted cell must end with a closing double quote; a quote inside it is written twice.");
       const ragged = r.errors.filter((e) => e.type === "FieldMismatch").length;
       if (ragged) notes.push(`${ragged} row${ragged > 1 ? "s have" : " has"} a different number of cells than the header.`);
+      const renamed = Object.entries((r.meta as { renamedHeaders?: Record<string, string> }).renamedHeaders ?? {});
+      if (renamed.length) notes.push(`The header repeats a name, so ${renamed.map(([to, from]) => `the second “${from}” became “${to}”`).join(", ")}.`);
       const typed = o.typed !== false;
       const rows = r.data.map((row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typed ? typedCell(v) : v])));
       if (typed) notes.push("Numbers and true/false were read as JSON values; turn off “Typed CSV” to keep every cell as a string.");
@@ -171,7 +178,12 @@ async function read(text: string, from: Format, o: Opts): Promise<Read> {
       if (v !== true) throw new InputError(v.err.msg, v.err.line, v.err.col);
       if (text.includes("<!--")) notes.push("XML comments were dropped.");
       notes.push("Attributes appear as “@name” and element text as “#text”. All values stay strings.");
-      return { value: new XMLParser(XML_OPTS).parse(text), notes };
+      try {
+        return { value: new XMLParser({ ...XML_OPTS, htmlEntities: true }).parse(text), notes };
+      } catch (e) {
+        // fast-xml-parser refuses names such as __proto__ by throwing.
+        throw new InputError(e instanceof Error ? e.message.replace(/^\[SECURITY\]\s*/, "") : String(e));
+      }
     }
   }
 }
@@ -208,20 +220,41 @@ export function stringifyJson(v: unknown, indent: string, pad = ""): string {
   return JSON.stringify(v);
 }
 
-function flatten(v: unknown, prefix: string, out: Record<string, unknown>) {
+/** JSON has no Infinity or NaN (YAML's .inf and .nan, or numbers beyond a double); stringifyJson writes null. */
+function noteNonFinite(v: unknown, notes: string[]) {
+  let n = 0;
+  const walk = (x: unknown): void => {
+    if (typeof x === "number" && !Number.isFinite(x)) n++;
+    else if (Array.isArray(x)) x.forEach(walk);
+    else if (isObj(x)) Object.values(x).forEach(walk);
+  };
+  walk(v);
+  if (n) notes.push(`${n} value${n > 1 ? "s are" : " is"} infinite or not a number, which JSON cannot hold, and became null.`);
+}
+
+/** Sets a key as plain data, so "__proto__" stays a key instead of changing the prototype. */
+const put = (o: Record<string, unknown>, k: string, v: unknown) => Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
+
+/** Flattens to dotted columns. Returns how many cells two paths both wanted (such as "a.b" and a nested a → b). */
+function flatten(v: unknown, prefix: string, out: Record<string, unknown>): number {
+  let clashes = 0;
+  const set = (k: string, x: unknown) => (Object.hasOwn(out, k) ? clashes++ : put(out, k, x));
   if (Array.isArray(v) || isObj(v)) {
     const entries = Array.isArray(v) ? v.map((x, i) => [String(i), x] as const) : Object.entries(v);
-    if (!entries.length) out[prefix] = Array.isArray(v) ? "[]" : "{}";
-    for (const [k, x] of entries) flatten(x, prefix ? `${prefix}.${k}` : k, out);
-  } else out[prefix] = v;
+    if (!entries.length) set(prefix, Array.isArray(v) ? "[]" : "{}");
+    for (const [k, x] of entries) clashes += flatten(x, prefix ? `${prefix}.${k}` : k, out);
+  } else set(prefix, v);
+  return clashes;
 }
 
 async function write(value: unknown, to: Format, o: Opts, notes: string[]): Promise<{ out: string; lang: Lang }> {
   const indent = o.indent === "4" ? "    " : "  ";
   switch (to) {
     case "json":
+      noteNonFinite(value, notes);
       return { out: stringifyJson(value, indent), lang: "json" };
     case "jsonl": {
+      noteNonFinite(value, notes);
       const items = Array.isArray(value) ? value : [value];
       if (!Array.isArray(value)) notes.push("The input is not an array, so the output is one line.");
       return { out: items.map((x) => stringifyJson(x, "")).join("\n"), lang: "json" };
@@ -260,7 +293,7 @@ async function write(value: unknown, to: Format, o: Opts, notes: string[]): Prom
             }
             if (isObj(y)) sawTable = true;
             else if (sawTable) reordered = true;
-            out[k] = fix(y);
+            put(out, k, fix(y));
           }
           return out;
         }
@@ -275,11 +308,13 @@ async function write(value: unknown, to: Format, o: Opts, notes: string[]): Prom
     case "csv": {
       const Papa = (await import("papaparse")).default;
       const rows = Array.isArray(value) ? value : [value];
+      let clashes = 0;
       const flat = rows.map((r) => {
         const f: Record<string, unknown> = {};
-        flatten(isObj(r) || Array.isArray(r) ? r : { value: r }, "", f);
+        clashes += flatten(isObj(r) || Array.isArray(r) ? r : { value: r }, "", f);
         return f;
       });
+      if (clashes) notes.push(`${clashes} value${clashes > 1 ? "s were" : " was"} dropped because two paths flatten to the same column name, such as “a.b” and a nested a → b.`);
       const cols: string[] = [];
       const seen = new Set<string>();
       for (const r of flat) for (const k of Object.keys(r)) if (!seen.has(k)) (seen.add(k), cols.push(k));
@@ -314,8 +349,8 @@ async function write(value: unknown, to: Format, o: Opts, notes: string[]): Prom
             const name = k.startsWith("@") ? k.slice(1) : k;
             if (k !== "#text" && !/^[A-Za-z_][\w.-]*$/.test(name)) {
               bad.add(k);
-              out[k.startsWith("@") ? `@${xmlName(name)}` : xmlName(name)] = fix(y);
-            } else out[k] = fix(y);
+              put(out, k.startsWith("@") ? `@${xmlName(name)}` : xmlName(name), fix(y));
+            } else put(out, k, fix(y));
           }
           return out;
         }

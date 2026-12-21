@@ -8,7 +8,7 @@ const ld = {
   "@context": "https://schema.org",
   "@graph": [
     { "@type": "WebSite", "@id": `${SITE.url}/#site`, name: SITE.name, url: SITE.url, description: "Developer tools that run in your browser.",
-      potentialAction: { "@type": "SearchAction", target: `${SITE.url}/?q={query}`, "query-input": "required name=query" } },
+      potentialAction: { "@type": "SearchAction", target: `${SITE.url}/#q={query}`, "query-input": "required name=query" } },
     { "@type": "ItemList", itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE.url}/${t.id}`, name: t.name })) },
   ],
 };

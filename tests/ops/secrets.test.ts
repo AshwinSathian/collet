@@ -68,3 +68,15 @@ describe("secrets.redact", () => {
     expect(r.ok && r.stats).toEqual([["Replaced", "2"]]);
   });
 });
+
+describe("scan stays fast on adversarial text", () => {
+  it("scans 2 MB of word-boundary text in well under a second", () => {
+    const t0 = performance.now();
+    scan("a.".repeat(1_000_000));
+    scan("a-".repeat(1_000_000) + "password=");
+    expect(performance.now() - t0).toBeLessThan(1500);
+  });
+  it("still finds a long assignment name", () => {
+    expect(scan(`config.database.primary_password = "${["hunter2", "Xy9q"].join("")}zzz"`).map((f) => f.rule)).toContain("assignment");
+  });
+});

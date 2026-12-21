@@ -102,7 +102,7 @@ async function run() {
     const m = s.tool.modes.find((x) => x.id === s.mode)!;
     const started = performance.now();
     // A step that runs as you type in its own tool gets a time limit here too, so a link with a runaway regex cannot hang the worker.
-    const r: Result | null = await runner.run(m.op, data, { ...s.values, mode: s.mode } as Opts, { timeout: m.cost === "run" ? 0 : 10_000 });
+    const r: Result | null = await runner.run(m.op, data, { ...s.values, mode: s.mode } as Opts, { timeout: m.cost === "run" ? 0 : 10_000, strict: m.op.startsWith("regex.") && s.values.flavor !== "re2" });
     if (!r) return;
     renderStatusLite(s.status!, r, performance.now() - started);
     if (!r.ok) {

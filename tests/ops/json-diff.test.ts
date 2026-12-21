@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ops, type DiffView } from "../../src/ops/json-diff";
+import { decimal, ops, run, type DiffView } from "../../src/ops/json-diff";
 
 const ctx = { signal: new AbortController().signal, progress() {} };
 const diff = async (a: string, b: string) => {
@@ -88,5 +88,27 @@ describe("json-diff", () => {
     const v = await diff(a, b);
     expect(v.changes).toHaveLength(1);
     expect(performance.now() - t).toBeLessThan(3000);
+  });
+});
+
+describe("numbers compare as exact decimals", () => {
+  const changed = async (a: string, b: string) => {
+    const r = await run(a, { other: b });
+    if (!r.ok) throw new Error(r.error.message);
+    return (r.out as string).trim() !== "[]";
+  };
+  it("sees differences a double would hide", async () => {
+    expect(await changed('{"p":1.00000000000000001}', '{"p":1}')).toBe(true);
+    expect(await changed('{"p":0.1}', '{"p":0.10000000000000000001}')).toBe(true);
+    expect(await changed('{"p":1e400}', '{"p":1e500}')).toBe(true);
+  });
+  it("treats equal values written differently as equal", async () => {
+    expect(await changed('{"p":100000000000000000000}', '{"p":1e20}')).toBe(false);
+    expect(await changed('{"p":1.50}', '{"p":15e-1}')).toBe(false);
+    expect(await changed('{"p":-0}', '{"p":0}')).toBe(false);
+  });
+  it("decimal() normalises", () => {
+    expect(decimal("150")).toBe(decimal("1.50e2"));
+    expect(decimal("0.000")).toBe("0");
   });
 });
