@@ -21,7 +21,7 @@ describe("time: epoch numbers", () => {
   });
   it("says when the digit count is ambiguous and lets Unit override", async () => {
     const r = await run("17664000001");
-    expect(r.ok && r.notes?.[0]).toContain("11 digits: read as seconds");
+    expect(r.ok && r.warnings?.[0]).toContain("11 digits: read as seconds");
     expect(await out("17664000001", { unit: "ms" })).toContain("1970-07-24T10:40:00.001Z");
   });
   it("keeps fractions, negatives and every form", async () => {
@@ -89,7 +89,7 @@ describe("time: zones and daylight saving", () => {
   });
   it("names unknown zones and suggests a close one", async () => {
     const r = await run("0", { zones: "London, Mars/Olympus" });
-    expect(r.ok && r.notes).toEqual([
+    expect(r.ok && r.warnings).toEqual([
       "“London” is not a time zone this browser knows. Did you mean Europe/London?",
       "“Mars/Olympus” is not a time zone this browser knows. Zone names look like Europe/London or America/New_York.",
     ]);

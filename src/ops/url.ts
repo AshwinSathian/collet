@@ -16,7 +16,8 @@ async function parse(input: string): Promise<Result> {
   const lines = input.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (!lines.length) return fail("The input is empty", { hint: "Paste a URL such as https://example.com/path?q=1." });
   const notes: string[] = [];
-  if (lines.length > 1) notes.push(`Parsed the first of ${lines.length} lines.`);
+  const warnings: string[] = [];
+  if (lines.length > 1) warnings.push(`Parsed the first of ${lines.length} lines.`);
   let text = lines[0];
   let u: URL;
   if (!URL.canParse(text) && /^[\w.-]+\.[a-z]{2,}(?::\d+)?(?:[/?#]|$)/i.test(text) && URL.canParse(`https://${text}`)) {
@@ -34,7 +35,7 @@ async function parse(input: string): Promise<Result> {
   if (u.username) rows.push(["Username", pct(u.username) ?? u.username]);
   if (u.password) {
     rows.push(["Password", "•".repeat(Math.min(12, u.password.length))]);
-    notes.push("This URL carries a password. Browsers strip it from requests, and it ends up in logs and history.");
+    warnings.push("This URL carries a password. Browsers strip it from requests, and it ends up in logs and history.");
   }
   if (u.host) {
     const uni = toUnicode(u.hostname);
@@ -50,7 +51,7 @@ async function parse(input: string): Promise<Result> {
   }
   rows.push(["Path", u.pathname || "(none)"]);
   const path = pct(u.pathname);
-  if (path === null) notes.push("The path has % escapes that are not valid UTF-8.");
+  if (path === null) warnings.push("The path has % escapes that are not valid UTF-8.");
   else if (path !== u.pathname) rows.push(["Path, decoded", path]);
   if (u.search) rows.push(["Query", u.search]);
   if (u.hash) rows.push(["Fragment", pct(u.hash.slice(1)) ?? u.hash.slice(1)]);
@@ -71,7 +72,7 @@ async function parse(input: string): Promise<Result> {
     if (/\+/.test(u.search)) notes.push("A + in the query reads as a space here, as form decoding does. decodeURIComponent keeps it as +.");
   }
   if (/[^\x00-\x7f]/.test(text) && u.href !== text) notes.push("Non-ASCII characters are percent-encoded in the normalised form.");
-  return ok(out.join("\n"), { notes, stats: [["Parts", String(rows.length)], ["Parameters", String(params.length)]] });
+  return ok(out.join("\n"), { notes, warnings, stats: [["Parts", String(rows.length)], ["Parameters", String(params.length)]] });
 }
 
 // What each encoder leaves alone, beyond A-Z a-z 0-9.

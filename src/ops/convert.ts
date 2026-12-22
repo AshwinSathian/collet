@@ -54,9 +54,10 @@ function ok1(line: string) {
 interface Read {
   value: unknown;
   notes: string[];
+  warnings: string[];
 }
 
-function fromJsonNode(root: Node, notes: string[]) {
+function fromJsonNode(root: Node, warnings: string[]) {
   let rounded = 0;
   let tiny = 0;
   const walk = (n: Node) => {
@@ -67,20 +68,21 @@ function fromJsonNode(root: Node, notes: string[]) {
     else if (n.t === "o") n.k.forEach(([, v]) => walk(v));
   };
   walk(root);
-  if (tiny) notes.push(`${tiny} number${tiny > 1 ? "s are" : " is"} too small for a double and became 0.`);
-  if (rounded) notes.push(`${rounded} decimal number${rounded > 1 ? "s have" : " has"} more than 17 significant digits and ${rounded > 1 ? "were" : "was"} rounded to the nearest double.`);
+  if (tiny) warnings.push(`${tiny} number${tiny > 1 ? "s are" : " is"} too small for a double and became 0.`);
+  if (rounded) warnings.push(`${rounded} decimal number${rounded > 1 ? "s have" : " has"} more than 17 significant digits and ${rounded > 1 ? "were" : "was"} rounded to the nearest double.`);
   return toValue(root);
 }
 
 async function read(text: string, from: Format, o: Opts): Promise<Read> {
   const notes: string[] = [];
+  const warnings: string[] = [];
   switch (from) {
     case "json": {
       try {
         const p = parseJson(text, true);
-        if (p.comments) notes.push(`${p.comments} comment${p.comments > 1 ? "s were" : " was"} dropped.`);
-        if (p.duplicates.length) notes.push(`${p.duplicates.length} duplicate key${p.duplicates.length > 1 ? "s" : ""} (first “${p.duplicates[0].key}”): the last value of each was kept.`);
-        return { value: fromJsonNode(p.root, notes), notes };
+        if (p.comments) warnings.push(`${p.comments} comment${p.comments > 1 ? "s were" : " was"} dropped.`);
+        if (p.duplicates.length) warnings.push(`${p.duplicates.length} duplicate key${p.duplicates.length > 1 ? "s" : ""} (first “${p.duplicates[0].key}”): the last value of each was kept.`);
+        return { value: fromJsonNode(p.root, warnings), notes, warnings };
       } catch (e) {
         if (e instanceof JsonError) {
           const { line, column } = lineCol(text, e.at);
@@ -95,18 +97,18 @@ async function read(text: string, from: Format, o: Opts): Promise<Read> {
       for (let i = 0; i < lines.length; i++) {
         if (!lines[i].trim()) continue;
         try {
-          out.push(fromJsonNode(parseJson(lines[i]).root, notes));
+          out.push(fromJsonNode(parseJson(lines[i]).root, warnings));
         } catch (e) {
           if (e instanceof JsonError) throw new InputError(`${e.message} (JSONL line ${i + 1})`, i + 1, lineCol(lines[i], e.at).column, "Each line must hold one complete JSON value.");
           throw e;
         }
       }
-      return { value: out, notes };
+      return { value: out, notes, warnings };
     }
     case "yaml": {
       const Y = await import("yaml");
       const docs = Y.parseAllDocuments(text, { intAsBigInt: true, merge: true });
-      if (!Array.isArray(docs)) return { value: null, notes };
+      if (!Array.isArray(docs)) return { value: null, notes, warnings };
       let comments = 0;
       let aliases = 0;
       for (const d of docs) {
@@ -123,7 +125,7 @@ async function read(text: string, from: Format, o: Opts): Promise<Read> {
           },
         });
       }
-      if (comments) notes.push(`Comments were dropped (${comments}).`);
+      if (comments) warnings.push(`Comments were dropped (${comments}).`);
       if (aliases) notes.push(`${aliases} YAML alias${aliases > 1 ? "es were" : " was"} replaced by a copy of the anchored value.`);
       if (docs.length > 1) notes.push(`The input holds ${docs.length} YAML documents; they became one array.`);
       let values: unknown[];
@@ -133,13 +135,13 @@ async function read(text: string, from: Format, o: Opts): Promise<Read> {
         // yaml refuses alias chains that would expand without bound ("billion laughs").
         throw new InputError(e instanceof Error ? e.message : String(e), undefined, undefined, "Reduce the number of aliases that point at large values.");
       }
-      return { value: docs.length === 1 ? values[0] : values, notes };
+      return { value: docs.length === 1 ? values[0] : values, notes, warnings };
     }
     case "toml": {
       const T = await import("smol-toml");
       try {
         const v = T.parse(text, { integersAsBigInt: "asNeeded" });
-        if (/(^|\s)#/m.test(text)) notes.push("Comments were dropped.");
+        if (/(^|\s)#/m.test(text)) warnings.push("Comments were dropped.");
         let dates = 0;
         const fix = (x: unknown): unknown => {
           if (x instanceof Date) {
@@ -151,8 +153,8 @@ async function read(text: string, from: Format, o: Opts): Promise<Read> {
           return x;
         };
         const value = fix(v);
-        if (dates) notes.push(`${dates} TOML date${dates > 1 ? "s became strings" : " became a string"}.`);
-        return { value, notes };
+        if (dates) warnings.push(`${dates} TOML date${dates > 1 ? "s became strings" : " became a string"}.`);
+        return { value, notes, warnings };
       } catch (e) {
         if (e instanceof T.TomlError) throw new InputError(e.message.split("\n")[0].replace(/^Invalid TOML document: /, ""), e.line, e.column);
         throw e;
@@ -164,22 +166,22 @@ async function read(text: string, from: Format, o: Opts): Promise<Read> {
       const bad = r.errors.find((e) => e.type === "Quotes");
       if (bad) throw new InputError(`${bad.message}${bad.row !== undefined ? ` (data row ${bad.row + 1})` : ""}`, undefined, undefined, "A quoted cell must end with a closing double quote; a quote inside it is written twice.");
       const ragged = r.errors.filter((e) => e.type === "FieldMismatch").length;
-      if (ragged) notes.push(`${ragged} row${ragged > 1 ? "s have" : " has"} a different number of cells than the header.`);
+      if (ragged) warnings.push(`${ragged} row${ragged > 1 ? "s have" : " has"} a different number of cells than the header.`);
       const renamed = Object.entries((r.meta as { renamedHeaders?: Record<string, string> }).renamedHeaders ?? {});
-      if (renamed.length) notes.push(`The header repeats a name, so ${renamed.map(([to, from]) => `the second “${from}” became “${to}”`).join(", ")}.`);
+      if (renamed.length) warnings.push(`The header repeats a name, so ${renamed.map(([to, from]) => `the second “${from}” became “${to}”`).join(", ")}.`);
       const typed = o.typed !== false;
       const rows = r.data.map((row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typed ? typedCell(v) : v])));
       if (typed) notes.push("Numbers and true/false were read as JSON values; turn off “Typed CSV” to keep every cell as a string.");
-      return { value: rows, notes };
+      return { value: rows, notes, warnings };
     }
     case "xml": {
       const { XMLParser, XMLValidator } = await import("fast-xml-parser");
       const v = XMLValidator.validate(text);
       if (v !== true) throw new InputError(v.err.msg, v.err.line, v.err.col);
-      if (text.includes("<!--")) notes.push("XML comments were dropped.");
+      if (text.includes("<!--")) warnings.push("XML comments were dropped.");
       notes.push("Attributes appear as “@name” and element text as “#text”. All values stay strings.");
       try {
-        return { value: new XMLParser({ ...XML_OPTS, htmlEntities: true }).parse(text), notes };
+        return { value: new XMLParser({ ...XML_OPTS, htmlEntities: true }).parse(text), notes, warnings };
       } catch (e) {
         // fast-xml-parser refuses names such as __proto__ by throwing.
         throw new InputError(e instanceof Error ? e.message.replace(/^\[SECURITY\]\s*/, "") : String(e));
@@ -221,7 +223,7 @@ export function stringifyJson(v: unknown, indent: string, pad = ""): string {
 }
 
 /** JSON has no Infinity or NaN (YAML's .inf and .nan, or numbers beyond a double); stringifyJson writes null. */
-function noteNonFinite(v: unknown, notes: string[]) {
+function noteNonFinite(v: unknown, warnings: string[]) {
   let n = 0;
   const walk = (x: unknown): void => {
     if (typeof x === "number" && !Number.isFinite(x)) n++;
@@ -229,7 +231,7 @@ function noteNonFinite(v: unknown, notes: string[]) {
     else if (isObj(x)) Object.values(x).forEach(walk);
   };
   walk(v);
-  if (n) notes.push(`${n} value${n > 1 ? "s are" : " is"} infinite or not a number, which JSON cannot hold, and became null.`);
+  if (n) warnings.push(`${n} value${n > 1 ? "s are" : " is"} infinite or not a number, which JSON cannot hold, and became null.`);
 }
 
 /** Sets a key as plain data, so "__proto__" stays a key instead of changing the prototype. */
@@ -247,14 +249,14 @@ function flatten(v: unknown, prefix: string, out: Record<string, unknown>): numb
   return clashes;
 }
 
-async function write(value: unknown, to: Format, o: Opts, notes: string[]): Promise<{ out: string; lang: Lang }> {
+async function write(value: unknown, to: Format, o: Opts, notes: string[], warnings: string[]): Promise<{ out: string; lang: Lang }> {
   const indent = o.indent === "4" ? "    " : "  ";
   switch (to) {
     case "json":
-      noteNonFinite(value, notes);
+      noteNonFinite(value, warnings);
       return { out: stringifyJson(value, indent), lang: "json" };
     case "jsonl": {
-      noteNonFinite(value, notes);
+      noteNonFinite(value, warnings);
       const items = Array.isArray(value) ? value : [value];
       if (!Array.isArray(value)) notes.push("The input is not an array, so the output is one line.");
       return { out: items.map((x) => stringifyJson(x, "")).join("\n"), lang: "json" };
@@ -300,8 +302,8 @@ async function write(value: unknown, to: Format, o: Opts, notes: string[]): Prom
         return x;
       };
       const out = T.stringify(fix(root) as Record<string, never>);
-      if (nulls) notes.push(`TOML has no null: ${nulls} null value${nulls > 1 ? "s were" : " was"} left out.`);
-      if (big) notes.push(`${big} integer${big > 1 ? "s are" : " is"} outside TOML's 64-bit range and ${big > 1 ? "were" : "was"} written as ${big > 1 ? "strings" : "a string"}.`);
+      if (nulls) warnings.push(`TOML has no null: ${nulls} null value${nulls > 1 ? "s were" : " was"} left out.`);
+      if (big) warnings.push(`${big} integer${big > 1 ? "s are" : " is"} outside TOML's 64-bit range and ${big > 1 ? "were" : "was"} written as ${big > 1 ? "strings" : "a string"}.`);
       if (reordered) notes.push("TOML writes plain keys before sub-tables, so some keys moved.");
       return { out, lang: "toml" };
     }
@@ -314,7 +316,7 @@ async function write(value: unknown, to: Format, o: Opts, notes: string[]): Prom
         clashes += flatten(isObj(r) || Array.isArray(r) ? r : { value: r }, "", f);
         return f;
       });
-      if (clashes) notes.push(`${clashes} value${clashes > 1 ? "s were" : " was"} dropped because two paths flatten to the same column name, such as “a.b” and a nested a → b.`);
+      if (clashes) warnings.push(`${clashes} value${clashes > 1 ? "s were" : " was"} dropped because two paths flatten to the same column name, such as “a.b” and a nested a → b.`);
       const cols: string[] = [];
       const seen = new Set<string>();
       for (const r of flat) for (const k of Object.keys(r)) if (!seen.has(k)) (seen.add(k), cols.push(k));
@@ -329,7 +331,7 @@ async function write(value: unknown, to: Format, o: Opts, notes: string[]): Prom
         }),
       );
       if (nested) notes.push("Nested values were flattened into columns with dotted names, such as “address.city” and “tags.0”.");
-      if (nulls) notes.push(`CSV has no null: ${nulls} null${nulls > 1 ? "s were" : " was"} written as empty cells.`);
+      if (nulls) warnings.push(`CSV has no null: ${nulls} null${nulls > 1 ? "s were" : " was"} written as empty cells.`);
       if (!Array.isArray(value)) notes.push("The input is not an array, so the CSV has one row.");
       return { out: Papa.unparse({ fields: cols, data }, { newline: "\n" }), lang: "csv" };
     }
@@ -358,7 +360,7 @@ async function write(value: unknown, to: Format, o: Opts, notes: string[]): Prom
         return x === null ? "" : x;
       };
       const out = new XMLBuilder({ ...XML_OPTS, format: true, indentBy: indent, suppressEmptyNode: true }).build(fix(root));
-      if (bad.size) notes.push(`${bad.size} key${bad.size > 1 ? "s are" : " is"} not a valid XML name and ${bad.size > 1 ? "were" : "was"} changed, for example “${[...bad][0]}”.`);
+      if (bad.size) warnings.push(`${bad.size} key${bad.size > 1 ? "s are" : " is"} not a valid XML name and ${bad.size > 1 ? "were" : "was"} changed, for example “${[...bad][0]}”.`);
       return { out: out.trimEnd(), lang: "xml" };
     }
   }
@@ -371,12 +373,12 @@ export async function convert(text: string, o: Opts): Promise<Result> {
   const from = (o.from && o.from !== "auto" ? o.from : sniff(text)) as Format;
   const to = String(o.to ?? "yaml") as Format;
   try {
-    const { value, notes } = await read(text, from, o);
-    const allNotes = [...notes];
-    const { out, lang } = await write(value, to, o, allNotes);
+    const { value, notes, warnings } = await read(text, from, o);
+    const { out, lang } = await write(value, to, o, notes, warnings);
     return ok(out, {
       lang,
-      notes: allNotes,
+      notes,
+      warnings,
       stats: [["From", `${NAMES[from]}${o.from === "auto" || !o.from ? " (detected)" : ""}`], ["To", NAMES[to]]],
       filename: `converted.${to === "jsonl" ? "jsonl" : to}`,
     });

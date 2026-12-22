@@ -68,7 +68,7 @@ describe("sanitising", () => {
     expect(items.some((i) => i.rule === "GitHub token")).toBe(true);
     expect(items.some((i) => i.rule === "Same value as another item")).toBe(true);
     expect(items.find((i) => i.name === "theme")?.where).toBe("request cookie");
-    expect(r.notes?.[0]).toContain("base64");
+    expect(r.warnings?.[0]).toContain("base64");
     // The preview never shows a whole value.
     for (const s of secrets) expect(JSON.stringify(items)).not.toContain(s);
   });

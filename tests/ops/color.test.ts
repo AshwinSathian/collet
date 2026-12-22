@@ -61,7 +61,7 @@ group("color conversions (CSS Color 4 reference values)", () => {
   });
   it("gamut-maps colours outside sRGB and says so", () => {
     const r = describe("color(display-p3 1 0 0)", "");
-    expect(r.ok && r.notes?.[0]).toContain("Outside sRGB but inside Display P3");
+    expect(r.ok && r.warnings?.[0]).toContain("Outside sRGB but inside Display P3");
     expect(r.ok && r.out).toContain("oklch(64.86% 0.2995 28.96)");
     const f = forms(parseColour("oklch(70% 0.4 145)"));
     expect(f.inGamut).toBe(false);

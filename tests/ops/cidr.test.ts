@@ -5,7 +5,7 @@ import { detectors } from "../../src/detect/cidr";
 const run = (s: string, o = {}) => {
   const r = calc(s, o);
   if (!r.ok) throw new Error(r.error.message);
-  return { view: r.view as CidrView, notes: r.notes ?? [], rows: Object.fromEntries((r.view as CidrView).rows) };
+  return { view: r.view as CidrView, notes: r.notes ?? [], warnings: r.warnings ?? [], rows: Object.fromEntries((r.view as CidrView).rows) };
 };
 const err = (s: string) => {
   const r = calc(s, {});
@@ -58,8 +58,8 @@ describe("cidr IPv4", () => {
   it("splits into subnets, rounding up to a power of two", () => {
     const r = run("10.0.0.0/24", { split: 3 });
     expect(r.view.subnets).toEqual({ prefix: 26, total: "4", shown: ["10.0.0.0/26", "10.0.0.64/26", "10.0.0.128/26", "10.0.0.192/26"] });
-    expect(r.notes).toContain("Subnets come in powers of two, so 3 parts became 4.");
-    expect(run("10.0.0.0/31", { split: 4 }).notes[0]).toContain("cannot be split");
+    expect(r.warnings).toContain("Subnets come in powers of two, so 3 parts became 4.");
+    expect(run("10.0.0.0/31", { split: 4 }).warnings[0]).toContain("cannot be split");
     expect(run("10.0.0.0/8", { split: 1024 }).view.subnets?.shown).toHaveLength(256);
   });
 });

@@ -78,7 +78,7 @@ describe("number: IEEE 754", () => {
     expect(s.ok && s.out).toContain("Hex        0x0000000000000001");
     expect(s.ok && s.notes?.join()).toContain("Subnormal");
     const big = inspect("1e400", {});
-    expect(big.ok && big.notes?.join()).toContain("rounds to Infinity");
+    expect(big.ok && big.warnings?.join()).toContain("rounds to Infinity");
     expect(out("1.5e3")).toContain("exactly 1.5e3, no rounding");
   });
   it("explains 0.1 + 0.2", () => {

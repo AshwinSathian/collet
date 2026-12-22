@@ -36,7 +36,7 @@ describe("url.parse", () => {
     expect(r.notes).toContain("No scheme given; read as https://.");
     expect(r.out).toMatch(/^Port\s+443 \(default for https\)$/m);
     const p = await text("parse", "ftp://user:" + "pw123" + "@files.example/");
-    expect(p.notes?.join(" ")).toContain("carries a password");
+    expect(p.warnings?.join(" ")).toContain("carries a password");
     expect(p.out).not.toContain("pw123");
   });
   it("explains relative URLs and empty input", async () => {

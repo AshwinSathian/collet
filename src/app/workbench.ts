@@ -131,6 +131,7 @@ export function renderStatus(el: HTMLElement, r: Result, ms?: number, extra: Nod
   if (r.ok) {
     for (const [k, v] of r.stats ?? []) el.append(h("span", {}, `${k}: ${v}`));
     if (ms !== undefined) el.append(h("span", {}, `Done in ${ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms`));
+    for (const n of r.warnings ?? []) el.append(h("span", { class: "note warn" }, n));
     for (const n of r.notes ?? []) el.append(h("span", { class: "note" }, n));
   } else if (r.error.bug) {
     el.append(h("span", { class: "bug" }, "This is a bug in Collet. ", h("a", { href: `${SITE.issues}?title=${encodeURIComponent(`Bug in ${tool.name}`)}` }, "Report it"), ` (${r.error.message})`));

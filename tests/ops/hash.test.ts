@@ -39,7 +39,7 @@ describe("hash.digest", () => {
     const sum = await ops.digestFile.run("abc", { expected: `${ABC.MD5}  file.txt` }, ctx);
     expect(sum.ok && sum.stats).toContainEqual(["Expected digest", "matches MD5 (hex)"]);
     const miss = await ops.digestFile.run("abc\n", { expected: ABC["SHA-256"] }, ctx);
-    expect(miss.ok && miss.notes?.join(" ")).toContain("matches none of these. Its length fits SHA-256");
+    expect(miss.ok && miss.warnings?.join(" ")).toContain("matches none of these. Its length fits SHA-256");
     expect(miss.ok && miss.notes?.join(" ")).toContain("ends with a line break");
   });
   it("hashes empty input and says so", async () => {

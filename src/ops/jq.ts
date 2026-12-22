@@ -47,12 +47,14 @@ export async function runJq(text: string, o: Opts): Promise<Result> {
   if (r.exitCode !== 0 && !r.stdout) return jqError(r.stderr, r.exitCode);
   const out = r.stdout.replace(/\n$/, "");
   const notes: string[] = [];
-  if (r.exitCode !== 0) notes.push(`Stopped early: ${r.stderr.trim().split("\n")[0]}`);
+  const warnings: string[] = [];
+  if (r.exitCode !== 0) warnings.push(`Stopped early: ${r.stderr.trim().split("\n")[0]}`);
   else if (r.stderr.trim()) notes.push(r.stderr.trim().split("\n")[0]);
   if (!out) notes.push("The filter produced no output.");
   return ok(out, {
     lang: o.raw === true ? "plain" : "json",
     notes,
+    warnings,
     stats: [["Filter", filter.length > 40 ? `${filter.slice(0, 40)}…` : filter], ["Output", bytesLabel(new TextEncoder().encode(out).length)], ["Engine", jq.version]],
     filename: o.raw === true ? "jq-output.txt" : "jq-output.json",
   });

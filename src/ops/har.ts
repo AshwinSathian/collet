@@ -388,8 +388,8 @@ export const ops: Record<string, Op> = {
       if ("error" in l) return l.error;
       const items = findSensitive(l.har, l.entries, ctx);
       const b64 = l.entries.filter((e) => str(obj(obj(e.response).content).encoding) === "base64" && str(obj(obj(e.response).content).text)).length;
-      const notes = b64 ? [`${b64} response bod${b64 > 1 ? "ies are" : "y is"} base64-encoded (usually images or fonts) and ${b64 > 1 ? "were" : "was"} not searched.`] : [];
-      return ok(summarise(items) || "Nothing found by these rules.", { view: { items: items.map(({ path: _p, span: _s, ...rest }) => rest) }, notes, stats: [["Items", String(items.length)]] });
+      const warnings = b64 ? [`${b64} response bod${b64 > 1 ? "ies are" : "y is"} base64-encoded (usually images or fonts) and ${b64 > 1 ? "were" : "was"} not searched.`] : [];
+      return ok(summarise(items) || "Nothing found by these rules.", { view: { items: items.map(({ path: _p, span: _s, ...rest }) => rest) }, warnings, stats: [["Items", String(items.length)]] });
     },
   },
   sanitise: {

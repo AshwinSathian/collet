@@ -47,7 +47,7 @@ describe("jwk.convert", () => {
 
   it("notes the JWK members PEM drops and adds kid on request", async () => {
     const r = await run("convert", JSON.stringify(RFC7638));
-    expect(r.ok && r.notes?.join(" ")).toContain("alg, kid");
+    expect(r.ok && r.warnings?.join(" ")).toContain("alg, kid");
     const k = await run("convert", EC_PUB, { kid: true });
     expect(k.ok && JSON.parse(String(k.out)).kid).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });

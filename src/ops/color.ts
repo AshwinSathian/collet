@@ -366,7 +366,8 @@ export function describe(text: string, bgText: string): Result {
   const lines = f.lines.map(([k, v]) => `${k.padEnd(pad)}${v}`);
   lines.push(`${"name".padEnd(pad)}${nearestName(f.srgb)}`);
   const notes: string[] = [];
-  if (!f.inGamut) notes.push(`Outside sRGB${f.inP3 ? " but inside Display P3" : ", and outside Display P3"}. hex, rgb, hsl and hwb show the nearest sRGB colour found by lowering chroma (CSS Color 4 gamut mapping); the other forms keep the exact colour.`);
+  const warnings: string[] = [];
+  if (!f.inGamut) warnings.push(`Outside sRGB${f.inP3 ? " but inside Display P3" : ", and outside Display P3"}. hex, rgb, hsl and hwb show the nearest sRGB colour found by lowering chroma (CSS Color 4 gamut mapping); the other forms keep the exact colour.`);
   if (bgText.trim()) {
     let bg: Colour;
     try {
@@ -396,7 +397,7 @@ export function describe(text: string, bgText: string): Result {
         : `  Nearest ${label.padEnd(4)}  none: no lightness of this hue reaches ${need} : 1 on this background`);
     }
   }
-  return ok(lines.join("\n"), { notes, filename: "colour.txt" });
+  return ok(lines.join("\n"), { notes, warnings, filename: "colour.txt" });
 }
 
 export const ops: Record<string, Op> = {

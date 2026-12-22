@@ -142,13 +142,19 @@ export default function mount({ tool, runner, view }: BenchApi) {
       result.replaceChildren(
         h("table", { class: "kit-table sq-table" },
           h("caption", { class: "sr-only" }, `Query result, ${v.total} rows`),
-          h("thead", {}, h("tr", {}, ...v.columns.map((c) => h("th", { scope: "col" }, c)))),
+          h("thead", {}, h("tr", {}, ...v.columns.map((c, i) => h("th", { scope: "col", class: numCol(v.rows, i) ? "sq-num" : undefined }, c)))),
           h("tbody", {}, ...v.rows.map((row) => h("tr", {}, ...row.map(cell)))),
         ),
         v.total === 0 ? h("p", { class: "sq-empty" }, "No rows.") : "",
       );
     }
     renderStatus(status, r, ms);
+  }
+
+  /** A column is numeric when its first non-NULL value is a number. */
+  function numCol(rows: Cell[][], i: number) {
+    const v = rows.find((r) => r[i] !== null)?.[i];
+    return typeof v === "number" || typeof v === "bigint";
   }
 
   function cell(v: Cell) {

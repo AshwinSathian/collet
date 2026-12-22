@@ -328,6 +328,7 @@ export default function mount({ tool, runner, view }: BenchApi) {
       h("h3", { class: "har-title" }, list.length ? `${list.length} item${list.length > 1 ? "s" : ""} to remove` : "Nothing found by these rules"),
       h("p", { class: "har-warn" }, "Review this list before you share the file. These are pattern rules: they miss passwords in oddly named fields, personal data in responses and anything they do not know. Saving replaces each value below with [REDACTED] and keeps everything else."),
       ...(r.notes ?? []).map((n) => h("p", { class: "har-hint" }, n)),
+      ...(r.warnings ?? []).map((n) => h("p", { class: "har-hint warn" }, n)),
       h("div", { class: "kit-row har-save" }, save, button("Back to requests", () => (selected >= 0 ? select(selected) : side.replaceChildren(h("p", { class: "har-hint" }, "Select a request to see its headers, body and timings."))), "btn quiet")),
       saveStatus,
       list.length

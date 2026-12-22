@@ -90,6 +90,7 @@ async function digests(input: Data, o: Opts, ctx: Ctx, hmac: boolean): Promise<R
   const out = results.map(([n, d]) => `${(prefix + n).padEnd(width + prefix.length)}${show(d)}`).join("\n");
 
   const notes: string[] = [];
+  const warnings: string[] = [];
   const stats: [string, string][] = [["Input", `${bytesLabel(size)}${typeof input === "string" ? " of UTF-8 text" : ""}`]];
   if (empty) notes.push("The input is empty: these are the digests of zero bytes.");
   if (typeof input === "string" && input.endsWith("\n")) notes.push("The text ends with a line break, which is hashed too. echo adds one; printf does not.");
@@ -103,10 +104,10 @@ async function digests(input: Data, o: Opts, ctx: Ctx, hmac: boolean): Promise<R
     else {
       const sizes: Record<number, string> = { 32: "MD5", 40: "SHA-1", 64: "SHA-256, SHA3-256 or BLAKE3", 96: "SHA-384", 128: "SHA-512 or SHA3-512" };
       const guess = /^[0-9a-fA-F]+$/.test(expected) && sizes[expected.length] ? ` Its length fits ${sizes[expected.length]}.` : "";
-      notes.push(`The expected digest matches none of these.${guess} Check that you hashed the same bytes (line endings, a trailing newline, text versus file).`);
+      warnings.push(`The expected digest matches none of these.${guess} Check that you hashed the same bytes (line endings, a trailing newline, text versus file).`);
     }
   }
-  return ok(out, { notes, stats, filename: hmac ? "hmac.txt" : "digests.txt" });
+  return ok(out, { notes, warnings, stats, filename: hmac ? "hmac.txt" : "digests.txt" });
 }
 
 // Op ids end in "File" so the workbench hands an opened file over as a Blob instead of reading it as

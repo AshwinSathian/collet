@@ -6,7 +6,7 @@ const at = (iso: string) => Date.parse(iso);
 const run = async (expr: string, o: Record<string, string | number> = {}) => {
   const r = await explain(expr, { zone: "UTC", now: at("2026-03-01T00:00:00Z"), ...o });
   if (!r.ok) throw new Error(r.error.message);
-  return { view: r.view as CronView, notes: r.notes ?? [] };
+  return { view: r.view as CronView, notes: r.notes ?? [], warnings: r.warnings ?? [] };
 };
 const locals = async (expr: string, o: Record<string, string | number> = {}) => (await run(expr, o)).view.runs.map((r) => r.local);
 const err = async (expr: string, o = {}) => {
@@ -70,22 +70,22 @@ describe("cron next runs", () => {
     expect(await locals("0 0 0 1 1 ? 2027-2028")).toEqual(["Fri 2027-01-01 00:00", "Sat 2028-01-01 00:00"]);
   });
   it("AWS: runs in UTC whatever zone is set", async () => {
-    const { view, notes } = await run("cron(0 18 ? * FRI *)", { zone: "Asia/Tokyo" });
+    const { view, warnings } = await run("cron(0 18 ? * FRI *)", { zone: "Asia/Tokyo" });
     expect(view.zone).toBe("UTC");
     expect(view.runs[0].local).toBe("Fri 2026-03-06 18:00");
-    expect(notes[0]).toContain("run in UTC");
+    expect(warnings[0]).toContain("run in UTC");
   });
   it("finds a leap day and reports a date that never comes", async () => {
     expect((await locals("0 0 29 2 *"))[0]).toBe("Tue 2028-02-29 00:00");
-    const { view, notes } = await run("0 0 30 2 *");
+    const { view, warnings } = await run("0 0 30 2 *");
     expect(view.runs).toEqual([]);
-    expect(notes.join()).toContain("never runs");
+    expect(warnings.join()).toContain("never runs");
   });
   it("marks the America/New_York gap on 2026-03-08 and overlap on 2026-11-01", async () => {
     const gap = await run("30 2 * * *", { zone: "America/New_York", now: at("2026-03-07T12:00:00Z") });
     expect(gap.view.runs[0]).toMatchObject({ local: "Sun 2026-03-08 03:30", offset: "-04:00", flag: "gap" });
     expect(gap.view.runs[1]).toMatchObject({ local: "Mon 2026-03-09 02:30", flag: undefined });
-    expect(gap.notes.join()).toContain("Schedulers differ");
+    expect(gap.warnings.join()).toContain("Schedulers differ");
     const overlap = await run("30 1 * * *", { zone: "America/New_York", now: at("2026-10-31T12:00:00Z") });
     expect(overlap.view.runs[0]).toMatchObject({ local: "Sun 2026-11-01 01:30", offset: "-04:00", flag: "overlap", utc: "2026-11-01 05:30 UTC" });
   });

@@ -40,6 +40,7 @@ th.c-size .har-sort { text-align: right; }
 .har-side { flex: 1; min-height: 0; overflow: auto; }
 .har-side:focus-visible { outline-offset: -2px; }
 .har-hint { color: var(--muted); margin: 0; padding: 10px 12px 0; max-width: 60ch; }
+.har-hint.warn { color: var(--warn); }
 .har-url { font-size: var(--fs); font-weight: 600; margin: 0; padding: 12px 12px 0; overflow-wrap: anywhere; }
 .har-title { font-size: 0.9375rem; margin: 0; padding: 12px 12px 4px; }
 .har-warn { margin: 0 12px; padding: 8px 10px; background: var(--warn-bg); border-left: 3px solid var(--warn); border-radius: 0 var(--radius) var(--radius) 0; }

@@ -11,6 +11,7 @@ interface Decoded {
   algorithm: "bcrypt" | "argon2id" | "argon2i" | "argon2d" | "scrypt" | "other";
   rows: [string, string][];
   notes: string[];
+  warnings?: string[];
   /** Collet can check a password against it. */
   verifiable: boolean;
   params?: Record<string, number>;
@@ -33,9 +34,9 @@ export function decode(hashText: string): Decoded | { error: string } {
       y: "$2y$: PHP's name for the corrected form; same as $2b$",
       x: "$2x$: PHP's marker for hashes made by the buggy pre-2011 crypt_blowfish",
     };
-    const notes: string[] = [];
-    if (cost < 10) notes.push(`Cost ${cost} is below the OWASP minimum of 10. Rehash at the next sign-in.`);
-    if (m[1] === "x") notes.push("$2x$ hashes came from a buggy implementation and cannot be checked reliably.");
+    const warnings: string[] = [];
+    if (cost < 10) warnings.push(`Cost ${cost} is below the OWASP minimum of 10. Rehash at the next sign-in.`);
+    if (m[1] === "x") warnings.push("$2x$ hashes came from a buggy implementation and cannot be checked reliably.");
     return {
       algorithm: "bcrypt",
       rows: [
@@ -45,7 +46,8 @@ export function decode(hashText: string): Decoded | { error: string } {
         ["Salt", `${m[3]} (16 bytes)`],
         ["Hash", `${m[4]} (23 bytes)`],
       ],
-      notes,
+      notes: [],
+      warnings,
       verifiable: m[1] !== "x" && cost >= 4 && cost <= 31,
       params: { cost },
     };
@@ -65,8 +67,9 @@ export function decode(hashText: string): Decoded | { error: string } {
       return { error: "The salt or hash part of this argon2 string is not valid Base64." };
     }
     const notes: string[] = [];
+    const warnings: string[] = [];
     if (alg !== "argon2id") notes.push(`${alg} is a valid variant, but RFC 9106 and OWASP recommend argon2id for passwords.`);
-    if (memory * t < 19456 * 2) notes.push(`Below OWASP's minimum for argon2id (19 MiB with 2 passes, or an equivalent trade of memory for passes).`);
+    if (memory * t < 19456 * 2) warnings.push(`Below OWASP's minimum for argon2id (19 MiB with 2 passes, or an equivalent trade of memory for passes).`);
     if (v && v !== "19") notes.push(`Version ${v} is unusual; current libraries write v=19 (0x13).`);
     if (!v) notes.push("No version field: this is the old argon2 1.0 (0x10) format.");
     return {
@@ -81,6 +84,7 @@ export function decode(hashText: string): Decoded | { error: string } {
         ["Hash", `${hash.length} bytes`],
       ],
       notes,
+      warnings,
       verifiable: v === "19" && memory <= MAX_KIB,
       params: { m: memory, t, p },
       salt,
@@ -101,7 +105,7 @@ export function decode(hashText: string): Decoded | { error: string } {
       return { error: "The salt or hash part of this scrypt string is not valid Base64." };
     }
     const bytes = 128 * r * 2 ** ln;
-    const notes = 2 ** ln * r * p < 2 ** 17 * 8 ? ["Below OWASP's minimum for scrypt (N = 2^17, r = 8, p = 1)."] : [];
+    const warnings = 2 ** ln * r * p < 2 ** 17 * 8 ? ["Below OWASP's minimum for scrypt (N = 2^17, r = 8, p = 1)."] : [];
     return {
       algorithm: "scrypt",
       rows: [
@@ -113,7 +117,8 @@ export function decode(hashText: string): Decoded | { error: string } {
         ["Salt", `${m[4]} (${salt.length} bytes)`],
         ["Hash", `${hash.length} bytes`],
       ],
-      notes,
+      notes: [],
+      warnings,
       verifiable: ln >= 1 && ln <= 30 && bytes / 1024 <= MAX_KIB,
       params: { ln, r, p },
       salt,
@@ -127,8 +132,8 @@ export function decode(hashText: string): Decoded | { error: string } {
     if (m[1] !== "1") rows.push(["Rounds", m[2] ?? "5000 (default)"]);
     rows.push(["Salt", m[3]]);
     const notes = ["Collet decodes this format but cannot check a password against it."];
-    if (m[1] === "1") notes.unshift("md5crypt is fast to brute-force. Replace it.");
-    return { algorithm: "other", rows, notes, verifiable: false };
+    const warnings = m[1] === "1" ? ["md5crypt is fast to brute-force. Replace it."] : [];
+    return { algorithm: "other", rows, notes, warnings, verifiable: false };
   }
   m = /^(?:\$pbkdf2-(sha1|sha256|sha512)\$(\d+)\$|pbkdf2_(sha1|sha256)\$(\d+)\$)/.exec(s);
   if (m) {
@@ -156,14 +161,14 @@ const table = (rows: [string, string][]) => {
 function decodeOp(text: string): Result {
   const d = decode(text);
   if ("error" in d) return fail(d.error);
-  return ok(table(d.rows), { notes: d.notes, stats: [["Can verify here", d.verifiable ? "yes" : "no"]] });
+  return ok(table(d.rows), { notes: d.notes, warnings: d.warnings, stats: [["Can verify here", d.verifiable ? "yes" : "no"]] });
 }
 
 /** bcrypt uses the first 72 bytes and hash-wasm refuses more, so cut as other libraries do. */
-function bcryptPassword(pw: string, notes: string[]) {
+function bcryptPassword(pw: string, warnings: string[]) {
   const b = utf8(pw);
   if (b.length <= 72) return b;
-  notes.push(`bcrypt uses only the first 72 bytes of a password; the other ${b.length - 72} were ignored, as every bcrypt library does.`);
+  warnings.push(`bcrypt uses only the first 72 bytes of a password; the other ${b.length - 72} were ignored, as every bcrypt library does.`);
   return b.subarray(0, 72);
 }
 
@@ -175,10 +180,11 @@ async function verifyOp(text: string, o: Opts): Promise<Result> {
   if (!pw) return fail("Type the password to check in the Password field.");
   const h = await import("hash-wasm");
   const notes = [...d.notes];
+  const warnings = [...(d.warnings ?? [])];
   let match: boolean;
   const s = text.trim();
   try {
-    if (d.algorithm === "bcrypt") match = await h.bcryptVerify({ password: bcryptPassword(pw, notes), hash: s });
+    if (d.algorithm === "bcrypt") match = await h.bcryptVerify({ password: bcryptPassword(pw, warnings), hash: s });
     else if (d.algorithm === "scrypt") {
       const p = d.params!;
       const got = await h.scrypt({ password: pw, salt: d.salt!, costFactor: 2 ** p.ln, blockSize: p.r, parallelism: p.p, hashLength: d.hash!.length, outputType: "binary" });
@@ -189,7 +195,7 @@ async function verifyOp(text: string, o: Opts): Promise<Result> {
     return fail(`This hash could not be checked: ${(e as Error).message}.`);
   }
   const head = match ? "Match: this password produces the hash." : "No match: this password does not produce the hash.";
-  return ok(`${head}\n\n${table(d.rows)}`, { notes, stats: [["Result", match ? "match" : "no match"]] });
+  return ok(`${head}\n\n${table(d.rows)}`, { notes, warnings, stats: [["Result", match ? "match" : "no match"]] });
 }
 
 function parseParams(text: string): Record<string, number> {
@@ -215,11 +221,12 @@ async function hashOp(o: Opts): Promise<Result> {
   const h = await import("hash-wasm");
   const alg = String(o.algorithm ?? "argon2id");
   const notes: string[] = [];
+  const warnings: string[] = [];
   let out: string;
   if (alg === "bcrypt") {
     const cost = p.cost ?? 12;
     if (!Number.isInteger(cost) || cost < 4 || cost > 20) return fail("bcrypt cost must be from 4 to 20 here (each step doubles the time; 20 takes minutes).");
-    out = (await h.bcrypt({ password: bcryptPassword(pw, notes), salt, costFactor: cost, outputType: "encoded" })).replace(/^\$2a\$/, "$2b$");
+    out = (await h.bcrypt({ password: bcryptPassword(pw, warnings), salt, costFactor: cost, outputType: "encoded" })).replace(/^\$2a\$/, "$2b$");
   } else if (alg === "scrypt") {
     const ln = p.ln ?? (p.n ? Math.log2(p.n) : 17);
     const r = p.r ?? 8;
@@ -238,9 +245,12 @@ async function hashOp(o: Opts): Promise<Result> {
     out = await h.argon2id({ password: pw, salt, iterations: t, parallelism: par, memorySize: m, hashLength: 32, outputType: "encoded" });
   }
   const d = decode(out);
-  if (!("error" in d)) notes.push(...d.notes);
+  if (!("error" in d)) {
+    notes.push(...d.notes);
+    warnings.push(...(d.warnings ?? []));
+  }
   notes.push("A new random salt is used each time, so the hash changes on every run. That is expected.");
-  return ok(out, { notes, stats: [["Algorithm", alg]], filename: "hash.txt" });
+  return ok(out, { notes, warnings, stats: [["Algorithm", alg]], filename: "hash.txt" });
 }
 
 export const ops: Record<string, Op> = {

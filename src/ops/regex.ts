@@ -61,15 +61,15 @@ const cleanJsError = (e: unknown) => {
 };
 
 function checkFlags(flags: string, flavor: string): string[] {
-  const notes: string[] = [];
+  const warnings: string[] = [];
   const allowed = flavor === "re2" ? "gims" : "dgimsuvy";
   for (const f of flags) {
     if (!"dgimsuvy".includes(f)) throw new PatternError(`“${f}” is not a regular expression flag. JavaScript has d, g, i, m, s, u, v and y`);
     if (flags.indexOf(f) !== flags.lastIndexOf(f)) throw new PatternError(`The ${f} flag is given twice`);
-    if (!allowed.includes(f)) notes.push(`RE2 has no ${f} flag; it was ignored.`);
+    if (!allowed.includes(f)) warnings.push(`RE2 has no ${f} flag; it was ignored.`);
   }
   if (flags.includes("u") && flags.includes("v")) throw new PatternError("Use either u or v, not both: v is the newer form of u");
-  return notes;
+  return warnings;
 }
 
 type Engine = {
@@ -153,13 +153,13 @@ async function re2Engine(pattern: string, flags: string): Promise<Engine> {
   };
 }
 
-async function engine(o: Opts): Promise<{ e: Engine; notes: string[]; flags: string; flavor: "js" | "re2" }> {
+async function engine(o: Opts): Promise<{ e: Engine; warnings: string[]; flags: string; flavor: "js" | "re2" }> {
   const pattern = String(o.pattern ?? "");
   const flags = String(o.flags ?? "").replace(/\s/g, "");
   const flavor = o.flavor === "re2" ? "re2" : "js";
   if (!pattern) throw new PatternError("Type a pattern");
-  const notes = checkFlags(flags, flavor);
-  return { e: flavor === "re2" ? await re2Engine(pattern, flags) : jsEngine(pattern, flags), notes, flags, flavor };
+  const warnings = checkFlags(flags, flavor);
+  return { e: flavor === "re2" ? await re2Engine(pattern, flags) : jsEngine(pattern, flags), warnings, flags, flavor };
 }
 
 export async function test(text: string, o: Opts): Promise<Result> {
@@ -172,20 +172,21 @@ export async function test(text: string, o: Opts): Promise<Result> {
   }
   const global = x.flags.includes("g");
   const { list, total } = x.e.matches(text, global);
-  const notes = [...x.notes];
+  const notes: string[] = [];
+  const warnings = [...x.warnings];
   if (!global && total) notes.push("Without the g flag only the first match counts. Add g to see every match.");
-  if (total > list.length) notes.push(`Showing the first ${MAX_MATCHES} of ${total.toLocaleString("en-US")} matches.`);
+  if (total > list.length) warnings.push(`Showing the first ${MAX_MATCHES} of ${total.toLocaleString("en-US")} matches.`);
   const repl = o.replacement;
   const view: RegexView = { flavor: x.flavor, matches: list, total, truncated: total > list.length, groupCount: x.e.groupCount, global };
   if (typeof repl === "string" && repl !== "") view.replaced = x.e.replace(text, repl, global);
   const out = list.map((m, i) => `${i + 1}\t${m.start}-${m.end}\t${m.text}${m.groups.map((g) => `\t${g.name ?? g.n}=${g.text ?? ""}`).join("")}`).join("\n");
-  return ok(out, { view, notes, stats: [["Matches", total.toLocaleString("en-US")]] });
+  return ok(out, { view, notes, warnings, stats: [["Matches", total.toLocaleString("en-US")]] });
 }
 
 export async function replace(text: string, o: Opts): Promise<Result> {
   try {
     const x = await engine(o);
-    return ok(x.e.replace(text, String(o.replacement ?? ""), x.flags.includes("g")), { notes: x.notes });
+    return ok(x.e.replace(text, String(o.replacement ?? ""), x.flags.includes("g")), { warnings: x.warnings });
   } catch (e) {
     if (e instanceof PatternError) return fail(e.message);
     throw e;

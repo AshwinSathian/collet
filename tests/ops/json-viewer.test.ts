@@ -49,7 +49,8 @@ describe("json-viewer.index", () => {
 
   it("accepts a Blob and comments, and notes duplicates", async () => {
     const r = await ops.index.run(new Blob(['// c\n{"a":1,\n"a":2,}']), {}, ctx);
-    expect(r.ok && r.notes).toEqual(["Comments and trailing commas were skipped.", "1 duplicate key, first “a” on line 3. Each is shown; JSON.parse would keep only the last."]);
+    expect(r.ok && r.notes).toEqual(["Comments and trailing commas were skipped."]);
+    expect(r.ok && r.warnings).toEqual(["1 duplicate key, first “a” on line 3. Each is shown; JSON.parse would keep only the last."]);
   });
 
   it("reports parse errors with line and column, and empty input", async () => {

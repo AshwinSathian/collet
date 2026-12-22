@@ -21,12 +21,12 @@ describe("jwt.decode", () => {
     expect(r.out).toContain('"iss": "joe"');
     expect(r.out).toContain("//   2011-03-22T18:43:00Z");
     expect(r.out).toMatch(/^\/\/ exp: expired \d+ years ago$/m);
-    expect(r.notes?.join(" ")).toMatch(/^Expired \d+ years ago\./);
+    expect(r.warnings?.join(" ")).toMatch(/^Expired \d+ years ago\./);
     expect(r.stats?.[0]).toEqual(["Algorithm", "HS256"]);
   });
   it("warns about alg none and accepts a Bearer prefix", async () => {
     const r = await run("decode", `Bearer ${UNSECURED}`);
-    expect(r.ok && r.notes?.[0]).toContain("unsigned");
+    expect(r.ok && r.warnings?.[0]).toContain("unsigned");
   });
   it("shows only the payload when asked", async () => {
     const r = await run("decode", JWTIO, { part: "payload" });
@@ -37,7 +37,7 @@ describe("jwt.decode", () => {
     const future = Math.floor(Date.now() / 1000) + 3 * 3600 + 60;
     const t = `${enc({ alg: "HS256" })}.${enc({ nbf: future, exp: Date.now() })}.abc`;
     const r = await run("decode", t);
-    const notes = r.ok ? r.notes!.join(" ") : "";
+    const notes = r.ok ? r.warnings!.join(" ") : "";
     expect(notes).toContain("Not valid yet: becomes valid in 3 hours");
     expect(notes).toContain("looks like milliseconds");
   });
@@ -58,7 +58,7 @@ describe("jwt.verify", () => {
   it("verifies the jwt.io example with its text secret and flags the short key", async () => {
     const r = await run("verify", JWTIO, { key: "your-256-bit-secret" });
     expect(r.ok && r.out).toContain("// Signature valid (HS256");
-    expect(r.ok && r.notes?.[0]).toContain("The secret is 19 bytes. RFC 7518 requires at least 32 bytes");
+    expect(r.ok && r.warnings?.[0]).toContain("The secret is 19 bytes. RFC 7518 requires at least 32 bytes");
   });
   it("rejects a wrong secret, alg none and an empty key", async () => {
     expect(await run("verify", JWTIO, { key: "wrong" })).toMatchObject({ ok: false, error: { message: expect.stringContaining("does not match") } });
@@ -103,7 +103,7 @@ describe("jwt.sign then verify", () => {
   });
   it("signs HS256 with a hex secret and notes a missing exp", async () => {
     const s = await run("sign", '{"a":1}', { alg: "HS256", key: "0b".repeat(32), secretEnc: "hex" });
-    expect(s.ok && s.notes).toContain("The payload has no “exp”, so this token never expires.");
+    expect(s.ok && s.warnings).toContain("The payload has no “exp”, so this token never expires.");
     const v = await run("verify", s.ok ? String(s.out) : "", { key: "0b".repeat(32), secretEnc: "hex" });
     expect(v.ok).toBe(true);
   });
@@ -130,7 +130,7 @@ describe("jwt detector", () => {
 describe("jwt edge cases", () => {
   it("decodes a token whose signature was cut short", async () => {
     const r = await run("decode", JWTIO.slice(0, JWTIO.lastIndexOf(".") + 2));
-    expect(r.ok && r.notes?.join(" ")).toContain("cut short");
+    expect(r.ok && r.warnings?.join(" ")).toContain("cut short");
   });
   it("reports a broken JSON key instead of crashing, in verify and sign", async () => {
     expect(await run("verify", A1.replace("HS256", "RS256"), { key: "{nope" })).toMatchObject({ ok: false });

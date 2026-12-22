@@ -27,7 +27,7 @@ describe("password-hash.verify", () => {
   }
   it("says when bcrypt ignored bytes past 72", async () => {
     const r = await run("verify", BCRYPT[3][0], { password: BCRYPT[3][1] });
-    expect(r.ok && r.notes?.join(" ")).toContain("first 72 bytes");
+    expect(r.ok && r.warnings?.join(" ")).toContain("first 72 bytes");
   });
   it("accepts $2b$ and $2y$ spellings of the same hash", async () => {
     for (const p of ["$2b$", "$2y$"]) {
@@ -66,7 +66,7 @@ describe("password-hash.hash", () => {
   it("makes bcrypt $2b$ at the given cost and scrypt in PHC form", async () => {
     const b = await run("hash", "", { algorithm: "bcrypt", password: "pw", params: "5" });
     expect(b.ok && b.out).toMatch(/^\$2b\$05\$[./A-Za-z0-9]{53}$/);
-    expect(b.ok && b.notes?.[0]).toContain("below the OWASP minimum");
+    expect(b.ok && b.warnings?.[0]).toContain("below the OWASP minimum");
     const s = await run("hash", "", { algorithm: "scrypt", password: "pw", params: "ln=10,r=8,p=1" });
     expect(s.ok && s.out).toMatch(/^\$scrypt\$ln=10,r=8,p=1\$/);
     const v = await run("verify", s.ok ? String(s.out) : "", { password: "pw" });
@@ -84,7 +84,7 @@ describe("password-hash.decode", () => {
   it("decodes bcrypt cost and salt", async () => {
     const r = await run("decode", BCRYPT[0][0]);
     expect(r.ok && r.out).toMatch(/^Cost +5 \(2\^5 = 32 rounds\)$/m);
-    expect(r.ok && r.notes?.[0]).toContain("below the OWASP minimum of 10");
+    expect(r.ok && r.warnings?.[0]).toContain("below the OWASP minimum of 10");
   });
   it("decodes argon2 parameters", async () => {
     const r = await run("decode", ARGON2I);

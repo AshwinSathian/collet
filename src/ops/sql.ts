@@ -338,11 +338,13 @@ export async function runSql(input: Data, o: Opts, ctx: Ctx): Promise<Result> {
 
     const view: SqlView = { tables: listTables(db, from), columns, rows: rows.map((r) => r.map(shown)), total, statements: list.length, changes, importMs, queryMs };
     const notes: string[] = [];
-    if (total > SHOW) notes.push(`Showing the first ${SHOW.toLocaleString()} of ${total.toLocaleString()} rows. Save exports all of them.`);
+    const warnings: string[] = [];
+    if (total > SHOW) warnings.push(`Showing the first ${SHOW.toLocaleString()} of ${total.toLocaleString()} rows. Save exports all of them.`);
     if (!columns.length && list.length) notes.push(`${list.length} statement${list.length > 1 ? "s" : ""} ran; none returned rows.`);
     return ok("", {
       view,
       notes,
+      warnings,
       stats: [
         ["Rows", total.toLocaleString()],
         ["Import", `${Math.round(importMs)} ms`],

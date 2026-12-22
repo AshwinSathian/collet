@@ -16,7 +16,10 @@ export type Result =
       ok: true;
       out: string | Uint8Array;
       lang?: Lang;
+      /** Facts about the result. */
       notes?: string[];
+      /** Notes the reader must not miss: data changed or dropped, a security risk, a result that may be wrong. */
+      warnings?: string[];
       stats?: [string, string][];
       view?: unknown;
       filename?: string;

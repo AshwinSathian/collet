@@ -260,10 +260,11 @@ function floatResult(s: string): Result {
   const typed = s.replace(/_/g, "");
   const lines = [...floatBlock(x, false, typed), "", ...floatBlock(x, true, typed)];
   const notes: string[] = [];
+  const warnings: string[] = [];
   if (Number.isFinite(x) && x !== 0 && exactDecimal(x) !== scaledText(typed)) notes.push(`${typed} has no exact binary form; the closest double is stored instead.`);
   if (Number.isFinite(x) && Math.abs(x) > 0 && Math.abs(x) < 2.2250738585072014e-308) notes.push("Subnormal: smaller than the smallest normal double, so it has fewer significant bits.");
-  if (!Number.isFinite(x) && !SPECIAL.test(typed)) notes.push("Too large for a double: it rounds to Infinity.");
-  return ok(lines.join("\n"), { notes, filename: "float.txt" });
+  if (!Number.isFinite(x) && !SPECIAL.test(typed)) warnings.push("Too large for a double: it rounds to Infinity.");
+  return ok(lines.join("\n"), { notes, warnings, filename: "float.txt" });
 }
 
 /** Normalises a typed decimal to the same text exactDecimal would give, for comparison. */

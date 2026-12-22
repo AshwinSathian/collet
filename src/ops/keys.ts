@@ -55,7 +55,8 @@ async function generate(o: Opts): Promise<Result> {
   const ssh = sshPublicBlob(pub);
   const stats: [string, string][] = [["Key", `${a.label}`], ["JWK thumbprint", kid]];
   if (ssh) stats.push(["OpenSSH fingerprint", await sshFingerprint(ssh.blob)]);
-  const notes = ["The private key is in the output. Copy it somewhere only you can read, then clear this page. Collet does not keep it."];
+  const notes: string[] = [];
+  const warnings = ["The private key is in the output. Copy it somewhere only you can read, then clear this page. Collet does not keep it."];
   if (id.startsWith("rsa")) notes.push("The key is generated for signing (RS256). The same RSA key can be imported for RSA-OAEP encryption.");
   if (id === "x25519") notes.push("X25519 keys are for key agreement (ECDH), not signatures.");
 
@@ -64,14 +65,14 @@ async function generate(o: Opts): Promise<Result> {
     out = JSON.stringify({ private: { ...priv, kid }, public: { ...pub, kid } }, null, 2);
   } else if (format === "openssh") {
     out = `${opensshPrivate(priv, comment)}\n${sshPublicLine(pub, comment)}\n`;
-    notes.push("The private key is not protected by a passphrase. Add one with: ssh-keygen -p -f <file>");
+    warnings.push("The private key is not protected by a passphrase. Add one with: ssh-keygen -p -f <file>");
   } else {
     const pkcs8 = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
     const spki = new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey));
     const line = sshPublicLine(pub, comment);
     out = `${toPem("PRIVATE KEY", pkcs8)}\n${toPem("PUBLIC KEY", spki)}${line ? `\n${line}\n` : ""}`;
   }
-  return ok(out, { lang: format === "jwk" ? "json" : undefined, stats, notes, filename: format === "jwk" ? "keypair.jwk.json" : format === "openssh" ? `id_${id.replace(/-\d+$/, "").replace(/^p(\d+)$/, "ecdsa")}` : "keypair.pem" });
+  return ok(out, { lang: format === "jwk" ? "json" : undefined, stats, notes, warnings, filename: format === "jwk" ? "keypair.jwk.json" : format === "openssh" ? `id_${id.replace(/-\d+$/, "").replace(/^p(\d+)$/, "ecdsa")}` : "keypair.pem" });
 }
 
 export const ops: Record<string, Op> = {

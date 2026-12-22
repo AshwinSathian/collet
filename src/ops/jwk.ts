@@ -151,23 +151,24 @@ export interface KeyItem {
   /** Where it came from, for notes: "PEM PRIVATE KEY", "certificate", "OpenSSH". */
   from: string;
   notes: string[];
+  warnings?: string[];
 }
 
-function pkcs8(b: Uint8Array): { der: Uint8Array; alg: Alg; notes: string[] } {
+function pkcs8(b: Uint8Array): { der: Uint8Array; alg: Alg; warnings: string[] } {
   const k = kids(b, root(b));
   if (k.length < 3 || k[0].tag !== 2 || k[1].tag !== 16 || k[2].tag !== 4) throw new KeyError("This is not a PKCS#8 private key structure.");
   const { alg, oid } = algForOid(b, k[1]);
-  if (oid !== OID.pss) return { der: b, alg, notes: [] };
+  if (oid !== OID.pss) return { der: b, alg, warnings: [] };
   const algId = der(0x30, oidBytes(OID.rsa), NULL);
-  return { der: der(0x30, whole(b, k[0]), algId, ...k.slice(2).map((t) => whole(b, t))), alg, notes: ["The key was marked RSASSA-PSS. A JWK has no place for the PSS parameters, so it is shown as a plain RSA key."] };
+  return { der: der(0x30, whole(b, k[0]), algId, ...k.slice(2).map((t) => whole(b, t))), alg, warnings: ["The key was marked RSASSA-PSS. A JWK has no place for the PSS parameters, so it is shown as a plain RSA key."] };
 }
 
-function spki(b: Uint8Array): { der: Uint8Array; alg: Alg; notes: string[] } {
+function spki(b: Uint8Array): { der: Uint8Array; alg: Alg; warnings: string[] } {
   const k = kids(b, root(b));
   if (k.length !== 2 || k[0].tag !== 16 || k[1].tag !== 3) throw new KeyError("This is not a SubjectPublicKeyInfo structure.");
   const { alg, oid } = algForOid(b, k[0]);
-  if (oid !== OID.pss) return { der: b, alg, notes: [] };
-  return { der: der(0x30, der(0x30, oidBytes(OID.rsa), NULL), whole(b, k[1])), alg, notes: ["The key was marked RSASSA-PSS. A JWK has no place for the PSS parameters, so it is shown as a plain RSA key."] };
+  if (oid !== OID.pss) return { der: b, alg, warnings: [] };
+  return { der: der(0x30, der(0x30, oidBytes(OID.rsa), NULL), whole(b, k[1])), alg, warnings: ["The key was marked RSASSA-PSS. A JWK has no place for the PSS parameters, so it is shown as a plain RSA key."] };
 }
 
 /** The SubjectPublicKeyInfo inside a certificate or a CSR. */
@@ -194,20 +195,20 @@ export function sec1ToPkcs8(b: Uint8Array): Uint8Array {
   return der(0x30, new Uint8Array([2, 1, 0]), der(0x30, oidBytes(OID.ec), whole(b, curve)), der(0x04, b));
 }
 
-async function fromPkcs8(b: Uint8Array): Promise<{ jwk: Jwk; notes: string[] }> {
+async function fromPkcs8(b: Uint8Array): Promise<{ jwk: Jwk; notes: string[]; warnings: string[] }> {
   const p = pkcs8(b);
   const key = await crypto.subtle.importKey("pkcs8", p.der as BufferSource, p.alg.params, true, p.alg.priv).catch((e: Error) => {
     throw new KeyError(`The browser could not import this private key: ${e.message}`);
   });
-  return { jwk: tidy((await crypto.subtle.exportKey("jwk", key)) as Record<string, unknown>), notes: p.notes };
+  return { jwk: tidy((await crypto.subtle.exportKey("jwk", key)) as Record<string, unknown>), notes: [], warnings: p.warnings };
 }
 
-async function fromSpki(b: Uint8Array): Promise<{ jwk: Jwk; notes: string[] }> {
+async function fromSpki(b: Uint8Array): Promise<{ jwk: Jwk; notes: string[]; warnings: string[] }> {
   const p = spki(b);
   const key = await crypto.subtle.importKey("spki", p.der as BufferSource, p.alg.params, true, p.alg.pub).catch((e: Error) => {
     throw new KeyError(`The browser could not import this public key: ${e.message}`);
   });
-  return { jwk: tidy((await crypto.subtle.exportKey("jwk", key)) as Record<string, unknown>), notes: p.notes };
+  return { jwk: tidy((await crypto.subtle.exportKey("jwk", key)) as Record<string, unknown>), notes: [], warnings: p.warnings };
 }
 
 const ENCRYPTED_HINT = "Decrypt it first, for example: openssl pkey -in key.pem -out plain.pem";
@@ -427,6 +428,7 @@ const isJwkInput = (t: string) => t.trim().startsWith("{");
 async function convert(text: string, o: Opts): Promise<Result> {
   const items = await readKeys(text);
   const notes = items.flatMap((i) => i.notes);
+  const warnings = items.flatMap((i) => i.warnings ?? []);
   const stats: [string, string][] = [];
   if (items.length === 1) stats.push(["Key", describeJwk(items[0].jwk)]);
   else stats.push(["Keys", String(items.length)]);
@@ -438,9 +440,9 @@ async function convert(text: string, o: Opts): Promise<Result> {
       notes.push(...r.notes);
     }
     const dropped = [...new Set(items.flatMap((i) => Object.keys(i.jwk).filter((k) => !ORDER.includes(k))))];
-    if (dropped.length) notes.push(`PEM has no place for ${dropped.join(", ")}; they are not in the output.`);
-    if (items.some((i) => isPrivateJwk(i.jwk))) notes.push("The output holds a private key.");
-    return ok(pems.join("\n"), { stats, notes: [...new Set(notes)], filename: items.some((i) => isPrivateJwk(i.jwk)) ? "private-key.pem" : "public-key.pem" });
+    if (dropped.length) warnings.push(`PEM has no place for ${dropped.join(", ")}; they are not in the output.`);
+    if (items.some((i) => isPrivateJwk(i.jwk))) warnings.push("The output holds a private key.");
+    return ok(pems.join("\n"), { stats, notes: [...new Set(notes)], warnings: [...new Set(warnings)], filename: items.some((i) => isPrivateJwk(i.jwk)) ? "private-key.pem" : "public-key.pem" });
   }
   const jwks: Jwk[] = [];
   for (const it of items) {
@@ -448,21 +450,23 @@ async function convert(text: string, o: Opts): Promise<Result> {
     jwks.push(o.kid ? tidy(it.jwk, { kid: tp }) : it.jwk);
     if (items.length === 1) stats.push(["Thumbprint (SHA-256)", tp]);
   }
-  if (items.some((i) => isPrivateJwk(i.jwk))) notes.push("The output holds a private key.");
-  return ok(json(jwks.length === 1 ? jwks[0] : { keys: jwks }), { lang: "json", stats, notes: [...new Set(notes)], filename: "key.jwk.json" });
+  if (items.some((i) => isPrivateJwk(i.jwk))) warnings.push("The output holds a private key.");
+  return ok(json(jwks.length === 1 ? jwks[0] : { keys: jwks }), { lang: "json", stats, notes: [...new Set(notes)], warnings: [...new Set(warnings)], filename: "key.jwk.json" });
 }
 
 async function publicOnly(text: string): Promise<Result> {
   const items = await readKeys(text);
   const pubs = items.map((i) => publicJwk(i.jwk));
   const notes = items.flatMap((i) => i.notes);
+  const warnings = items.flatMap((i) => i.warnings ?? []);
   if (!items.some((i) => isPrivateJwk(i.jwk))) notes.push("The input already was a public key.");
-  if (isJwkInput(text)) return ok(json(pubs.length === 1 ? pubs[0] : { keys: pubs }), { lang: "json", notes, filename: "public.jwk.json" });
+  if (isJwkInput(text)) return ok(json(pubs.length === 1 ? pubs[0] : { keys: pubs }), { lang: "json", notes, warnings, filename: "public.jwk.json" });
   const pems: string[] = [];
   for (const p of pubs) pems.push((await jwkToPem(p)).pem);
   const ssh = pubs.map((p) => sshPublicLine(p)).filter(Boolean);
   return ok(pems.join("\n") + (ssh.length ? `\n${ssh.join("\n")}\n` : ""), {
     notes: ssh.length ? [...notes, "The last line is the same public key in OpenSSH form."] : notes,
+    warnings,
     stats: [["Key", pubs.length === 1 ? describeJwk(pubs[0]) : `${pubs.length} keys`]],
     filename: "public-key.pem",
   });

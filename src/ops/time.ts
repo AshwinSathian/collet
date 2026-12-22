@@ -32,12 +32,14 @@ interface Parsed {
   instant: Instant;
   kind: string;
   notes: string[];
+  warnings: string[];
 }
 
 async function parse(T: T, raw: string, o: Opts, now: Instant): Promise<Parsed | Result> {
   const s = raw.trim();
   const notes: string[] = [];
-  if (!s || /^now$/i.test(s)) return { instant: now, kind: "Now", notes };
+  const warnings: string[] = [];
+  if (!s || /^now$/i.test(s)) return { instant: now, kind: "Now", notes, warnings };
 
   const num = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(s.replace(/[_,\s]/g, ""));
   if (num) {
@@ -48,16 +50,16 @@ async function parse(T: T, raw: string, o: Opts, now: Instant): Promise<Parsed |
     else {
       const u = unitFor(digits);
       unit = u.unit;
-      if (u.ambiguous) notes.push(u.ambiguous + " Set Unit to override.");
+      if (u.ambiguous) warnings.push(u.ambiguous + " Set Unit to override.");
     }
     const frac = (num[3] ?? "").slice(0, 9);
     const scale = UNITS[unit];
     let ns = BigInt(num[2]) * scale;
     if (frac) ns += (BigInt(frac.padEnd(9, "0")) * scale) / 1_000_000_000n;
-    if ((num[3] ?? "").length > 9 || (frac && scale < 1_000_000_000n && (BigInt(frac.padEnd(9, "0")) * scale) % 1_000_000_000n !== 0n)) notes.push("Digits below a nanosecond were dropped.");
+    if ((num[3] ?? "").length > 9 || (frac && scale < 1_000_000_000n && (BigInt(frac.padEnd(9, "0")) * scale) % 1_000_000_000n !== 0n)) warnings.push("Digits below a nanosecond were dropped.");
     if (num[1] === "-") ns = -ns;
     try {
-      return { instant: T.Instant.fromEpochNanoseconds(ns), kind: `Unix time in ${UNIT_NAMES[unit]}`, notes };
+      return { instant: T.Instant.fromEpochNanoseconds(ns), kind: `Unix time in ${UNIT_NAMES[unit]}`, notes, warnings };
     } catch {
       return fail(`${s} ${UNIT_NAMES[unit]} is outside the range dates can have (about 270,000 years either side of 1970)`, { hint: "Check the Unit setting." });
     }
@@ -73,10 +75,10 @@ async function parse(T: T, raw: string, o: Opts, now: Instant): Promise<Parsed |
     const z = rfc[7] ?? "";
     const off = /^[+-]\d{4}$/.test(z) ? `${z.slice(0, 3)}:${z.slice(3)}` : RFC_ZONES[z.toLowerCase()];
     if (z && !off) return fail(`“${z}” is not a zone RFC 2822 allows`, { hint: "Use a numeric offset such as +0100, or UT, GMT, EST, EDT, CST, CDT, MST, MDT, PST or PDT." });
-    if (!z) notes.push("No zone given: read as UTC.");
+    if (!z) warnings.push("No zone given: read as UTC.");
     const isoText = `${String(year).padStart(4, "0")}-${String(mon + 1).padStart(2, "0")}-${rfc[1].padStart(2, "0")}T${rfc[4].padStart(2, "0")}:${rfc[5]}:${rfc[6] ?? "00"}${off ?? "+00:00"}`;
     try {
-      return { instant: T.Instant.from(isoText), kind: "RFC 2822 date", notes };
+      return { instant: T.Instant.from(isoText), kind: "RFC 2822 date", notes, warnings };
     } catch {
       return fail("That date does not exist (check the day and the time)");
     }
@@ -86,12 +88,12 @@ async function parse(T: T, raw: string, o: Opts, now: Instant): Promise<Parsed |
   const isoLike = s.replace(/^(\d{4}-\d{2}-\d{2}) (\d)/, "$1T$2");
   if (/^[+-]?\d{4,6}-?\d{2}-?\d{2}/.test(isoLike)) {
     try {
-      if (/\[[^\]]+\]$/.test(isoLike)) return { instant: T.ZonedDateTime.from(isoLike).toInstant(), kind: "ISO 8601 with a time zone", notes };
-      if (/(?:z|[+-]\d{2}(?::?\d{2})?)$/i.test(isoLike) && /t/i.test(isoLike)) return { instant: T.Instant.from(isoLike), kind: "ISO 8601", notes };
+      if (/\[[^\]]+\]$/.test(isoLike)) return { instant: T.ZonedDateTime.from(isoLike).toInstant(), kind: "ISO 8601 with a time zone", notes, warnings };
+      if (/(?:z|[+-]\d{2}(?::?\d{2})?)$/i.test(isoLike) && /t/i.test(isoLike)) return { instant: T.Instant.from(isoLike), kind: "ISO 8601", notes, warnings };
       const zone = o.naive === "local" ? localZone() : "UTC";
       const pdt = T.PlainDateTime.from(isoLike);
       notes.push(`No offset given: read as ${zone === "UTC" ? "UTC" : `local time (${zone})`}. Change “Without an offset” to switch.`);
-      return { instant: pdt.toZonedDateTime(zone).toInstant(), kind: "ISO 8601 without an offset", notes };
+      return { instant: pdt.toZonedDateTime(zone).toInstant(), kind: "ISO 8601 without an offset", notes, warnings };
     } catch (e) {
       return fail(e instanceof RangeError && /^\d{4}-\d{2}-\d{2}/.test(isoLike) ? "That date or time does not exist, or a part of it is out of range" : "Not a valid ISO 8601 date", { hint: "Examples: 2026-12-22, 2026-12-22T10:00:00Z, 2026-12-22T10:00+05:30[Asia/Kolkata]" });
     }
@@ -148,7 +150,7 @@ export async function convert(raw: string, o: Opts, nowMs = Date.now()): Promise
   const now = T.Instant.fromEpochMilliseconds(nowMs);
   const p = await parse(T, raw, o, now);
   if ("ok" in p) return p;
-  const { instant, kind, notes } = p;
+  const { instant, kind, notes, warnings } = p;
   const ns = instant.epochNanoseconds;
   const withNs = ns % 1_000_000_000n !== 0n;
   const lines: string[] = [];
@@ -189,8 +191,8 @@ export async function convert(raw: string, o: Opts, nowMs = Date.now()): Promise
     lines.push(`${names[i].padEnd(w)}${walls[i].padEnd(ww)}${z.offset}`);
     if (id !== "UTC") lines.push(`  ${transition(z)}`);
   });
-  for (const u of unknown) notes.push(`“${u}” is not a time zone this browser knows. ${suggest(u)}`);
-  return ok(lines.join("\n"), { notes, filename: "time.txt" });
+  for (const u of unknown) warnings.push(`“${u}” is not a time zone this browser knows. ${suggest(u)}`);
+  return ok(lines.join("\n"), { notes, warnings, filename: "time.txt" });
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

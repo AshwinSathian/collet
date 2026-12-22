@@ -202,7 +202,7 @@ async function encode(input: Data, o: Opts, ctx: Ctx): Promise<Result> {
   const fmt = (o.format as Format) ?? "dump";
   const cs = (o.charset as Charset) ?? "utf-8";
   let b: Uint8Array;
-  const notes: string[] = [];
+  const warnings: string[] = [];
   if (typeof input === "string") {
     try {
       b = encodeText(input, cs);
@@ -216,7 +216,7 @@ async function encode(input: Data, o: Opts, ctx: Ctx): Promise<Result> {
   switch (fmt) {
     case "dump": {
       const cut = b.length > DUMP_LIMIT;
-      if (cut) notes.push(`Showing the first ${bytesLabel(DUMP_LIMIT)} of ${bytesLabel(b.length)}. Save writes this part only.`);
+      if (cut) warnings.push(`Showing the first ${bytesLabel(DUMP_LIMIT)} of ${bytesLabel(b.length)}. Save writes this part only.`);
       out = hexdump(cut ? b.subarray(0, DUMP_LIMIT) : b);
       break;
     }
@@ -237,7 +237,7 @@ async function encode(input: Data, o: Opts, ctx: Ctx): Promise<Result> {
       break;
   }
   if (ctx.signal.aborted) return fail("Cancelled");
-  return ok(out, { notes, stats, filename: `bytes.${fmt === "dump" ? "hex.txt" : "txt"}`, nowrap: fmt === "dump" });
+  return ok(out, { warnings, stats, filename: `bytes.${fmt === "dump" ? "hex.txt" : "txt"}`, nowrap: fmt === "dump" });
 }
 
 async function decode(input: Data, o: Opts): Promise<Result> {

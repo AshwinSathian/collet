@@ -23,7 +23,7 @@
 .sq-result { flex: 1; min-height: 160px; }
 .sq-result.stale { opacity: 0.55; }
 .sq-empty { margin: 0; padding: 12px; color: var(--muted); }
-.sq-table td.sq-num { text-align: right; }
+.sq-table .sq-num { text-align: right; }
 .sq-null { color: var(--muted); font-style: italic; }
 @media (max-width: 899px) {
   .sq-grid { grid-template-columns: minmax(0, 1fr); }

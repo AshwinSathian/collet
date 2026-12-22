@@ -184,12 +184,14 @@ export const ops: Record<string, Op> = {
       const r = await resolve(trace, files);
       if (!r.frames.length) return fail("No stack frames found. Collet reads Chrome and Node frames (“at fn (file.js:1:2)”) and Firefox and Safari frames (“fn@file.js:1:2”).", { line: 1, column: 1 });
       const done = r.frames.filter((f) => f.ok).length;
-      const notes = [...r.problems];
+      const warnings = [...r.problems];
+      const notes: string[] = [];
       if (!files.length) notes.push("No source maps loaded yet: add .map files, or minified .js files with an inline map.");
       return ok(formatTrace(r), {
         view: r,
         lang: "plain",
         notes,
+        warnings,
         stats: [
           ["Frames", String(r.frames.length)],
           ["Resolved", `${done} of ${r.frames.length}`],

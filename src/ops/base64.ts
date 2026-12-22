@@ -87,16 +87,18 @@ async function encode(input: Parameters<Op["run"]>[0], o: Record<string, unknown
   const url = o.alphabet === "url";
   let s = toBase64(b, url, o.pad !== false);
   const notes: string[] = [];
+  const warnings: string[] = [];
   if (o.dataUrl === true) {
     const kind = sniff(b);
     const mime = kind?.mime ?? (textOf(b) !== null ? "text/plain;charset=utf-8" : "application/octet-stream");
-    if (url) notes.push("Data URLs use the standard alphabet; browsers may reject - and _.");
+    if (url) warnings.push("Data URLs use the standard alphabet; browsers may reject - and _.");
     s = `data:${mime};base64,${s}`;
     if (!kind && mime === "application/octet-stream") notes.push("Unknown file type, so the data URL says application/octet-stream.");
   } else s = wrap(s, Number(o.wrap ?? 0));
   if (!b.length) notes.push("The input is empty, so the output is too.");
   return ok(s, {
     notes,
+    warnings,
     stats: [["Input", bytesLabel(b.length)], ["Base64", `${s.length.toLocaleString("en")} characters`]],
     filename: "encoded.b64.txt",
   });

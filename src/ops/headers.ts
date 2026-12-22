@@ -560,10 +560,10 @@ export const ops: Record<string, Op> = {
       const v = explain(text);
       if (!v) return fail("No headers found. Each header goes on its own line as “Name: value”.", { line: 1, column: 1, hint: "Copy them from the browser's network panel (Response Headers, Raw) or from curl -I." });
       const problems = [...v.headers.flatMap((h) => h.flags), ...v.csp.flatMap((c) => [...c.flags, ...c.directives.flatMap((d) => d.flags)]), ...v.cookies.flatMap((c) => c.flags), ...v.cors].filter((f) => f.level !== "info").length;
-      const notes = v.ignored.length ? [`Skipped ${v.ignored.length} line${v.ignored.length > 1 ? "s" : ""} that are not “Name: value” (line ${v.ignored.slice(0, 5).join(", ")}).`] : [];
+      const warnings = v.ignored.length ? [`Skipped ${v.ignored.length} line${v.ignored.length > 1 ? "s" : ""} that are not “Name: value” (line ${v.ignored.slice(0, 5).join(", ")}).`] : [];
       return ok(report(v), {
         view: v,
-        notes,
+        warnings,
         stats: [
           ["Headers", String(v.headers.length)],
           ["Warnings", String(problems)],

@@ -259,10 +259,11 @@ function inspect(text: string, o: Opts): Result {
   const shown = ids.slice(0, 200);
   const parts = shown.map((id) => inspectOne(id, o));
   const notes: string[] = [];
-  if (ids.length > shown.length) notes.push(`Showing the first 200 of ${ids.length} IDs.`);
+  const warnings: string[] = [];
+  if (ids.length > shown.length) warnings.push(`Showing the first 200 of ${ids.length} IDs.`);
   if (parts.some((p) => p.lines[0].startsWith("Snowflake"))) notes.push("A Snowflake carries no mark of which service made it: pick the epoch under Snowflake epoch.");
   if (parts.length === 1 && !parts[0].known) return fail(parts[0].lines.join(". ").replace(/\s+/g, " "), { hint: "UUIDs have 32 hex digits, ULIDs 26 Crockford Base32 characters, Snowflakes 15 to 20 digits." });
-  return ok(parts.map((p, i) => (shown.length > 1 ? `${shown[i]}\n` : "") + p.lines.join("\n")).join("\n\n"), { notes, filename: "ids.txt" });
+  return ok(parts.map((p, i) => (shown.length > 1 ? `${shown[i]}\n` : "") + p.lines.join("\n")).join("\n\n"), { notes, warnings, filename: "ids.txt" });
 }
 
 export const ops: Record<string, Op> = {

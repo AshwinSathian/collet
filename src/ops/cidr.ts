@@ -182,6 +182,7 @@ export function calc(input: string, o: Opts): Result {
   const size = 1n << BigInt(width - b.prefix);
   const cidr = `${A(b.network)}/${b.prefix}`;
   const notes: string[] = [];
+  const warnings: string[] = [];
   if (b.given !== b.network) notes.push(`${A(b.given)} has host bits set; the block it belongs to is ${cidr}.`);
   const rows: [string, string][] = [["Block", cidr], ["Network", A(b.network)]];
   if (b.v === 4) {
@@ -232,20 +233,20 @@ export function calc(input: string, o: Opts): Result {
   if (split > 1) {
     const add = Math.ceil(Math.log2(split));
     const np = b.prefix + add;
-    if (np > width) notes.push(`A /${b.prefix} cannot be split into ${split} parts: that needs /${np}, longer than ${width} bits.`);
+    if (np > width) warnings.push(`A /${b.prefix} cannot be split into ${split} parts: that needs /${np}, longer than ${width} bits.`);
     else {
-      if (2 ** add !== split) notes.push(`Subnets come in powers of two, so ${split} parts became ${2 ** add}.`);
+      if (2 ** add !== split) warnings.push(`Subnets come in powers of two, so ${split} parts became ${2 ** add}.`);
       const step = 1n << BigInt(width - np);
       const count = 1n << BigInt(add);
       const shown: string[] = [];
       for (let i = 0n; i < count && i < 256n; i++) shown.push(`${A(b.network + i * step)}/${np}`);
       view.subnets = { prefix: np, total: group3(count), shown };
-      if (count > 256n) notes.push(`Showing the first 256 of ${group3(count)} subnets.`);
+      if (count > 256n) warnings.push(`Showing the first 256 of ${group3(count)} subnets.`);
     }
   }
 
   const text = [...rows.map(([k, v]) => `${k.padEnd(18)}${v}`), ...view.special.map((s) => `${s.relation === "inside" ? "Inside" : "Contains"} ${s.cidr}: ${s.name} (${s.ref})`), ...(view.check ? [view.check.text] : []), ...(view.subnets?.shown ?? [])].join("\n");
-  return ok(text, { view, notes });
+  return ok(text, { view, notes, warnings });
 }
 
 export const ops: Record<string, Op> = {

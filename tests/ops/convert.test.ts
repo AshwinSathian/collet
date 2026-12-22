@@ -31,7 +31,7 @@ describe("convert", () => {
     const r = await out(tool.sample);
     expect(r.out).toContain(tool.check);
     expect(r.out).toContain('"path": "/invoices",\n      "timeout": 30');
-    expect(r.notes?.join(" ")).toMatch(/Comments were dropped/);
+    expect(r.warnings?.join(" ")).toMatch(/Comments were dropped/);
     expect(r.notes?.join(" ")).toMatch(/alias/);
   });
 
@@ -42,19 +42,19 @@ describe("convert", () => {
 
   it("JSON with comments says they were dropped", async () => {
     const r = await out('{"a": 1 // one\n}', { to: "yaml" });
-    expect(r.notes).toContain("1 comment was dropped.");
+    expect(r.warnings).toContain("1 comment was dropped.");
   });
 
   it("notes decimals that lose precision", async () => {
     const r = await out('{"x": 0.12345678901234567890123}', { to: "yaml" });
-    expect(r.notes?.[0]).toMatch(/more than 17 significant digits/);
+    expect(r.warnings?.[0]).toMatch(/more than 17 significant digits/);
   });
 
   it("JSON to CSV flattens nested values and empties nulls", async () => {
     const r = await out('[{"id":1,"a":{"city":"Pune"},"tags":["x","y"],"z":null},{"id":2,"q":"he said \\"hi\\", ok"}]', { to: "csv" });
     expect(r.out).toBe('id,a.city,tags.0,tags.1,z,q\n1,Pune,x,y,,\n2,,,,,"he said ""hi"", ok"');
     expect(r.notes?.join(" ")).toMatch(/dotted names/);
-    expect(r.notes?.join(" ")).toMatch(/1 null was written as empty/);
+    expect(r.warnings?.join(" ")).toMatch(/1 null was written as empty/);
   });
 
   it("CSV to JSON types safe values only", async () => {
@@ -68,7 +68,7 @@ describe("convert", () => {
     const r = await out('title = "TOML"\n# c\n[owner]\ndob = 1979-05-27T07:32:00Z\nday = 1979-05-27');
     expect(r.out).toContain('"dob": "1979-05-27T07:32:00.000Z"');
     expect(r.out).toContain('"day": "1979-05-27"');
-    expect(r.notes?.join(" ")).toMatch(/2 TOML dates became strings/);
+    expect(r.warnings?.join(" ")).toMatch(/2 TOML dates became strings/);
   });
 
   it("JSON to TOML drops nulls, wraps arrays, stringifies huge integers, notes reordering", async () => {
@@ -76,9 +76,10 @@ describe("convert", () => {
     expect(r.out).toContain("c = 2");
     expect(r.out).toContain('big = "123456789012345678901234"');
     expect(r.out).toContain("[a]\nb = 1");
+    const w = r.warnings!.join(" ");
+    expect(w).toMatch(/1 null value was left out/);
+    expect(w).toMatch(/outside TOML's 64-bit range/);
     const n = r.notes!.join(" ");
-    expect(n).toMatch(/1 null value was left out/);
-    expect(n).toMatch(/outside TOML's 64-bit range/);
     expect(n).toMatch(/keys moved/);
     const arr = await out("[1,2]", { to: "toml" });
     expect(arr.out).toBe("items = [ 1, 2 ]\n");
@@ -93,7 +94,7 @@ describe("convert", () => {
     const r = await out('{"a":1,"b":{"@x":"y","#text":"t"},"2nd":"z"}', { to: "xml" });
     expect(r.out).toBe('<root>\n  <a>1</a>\n  <b x="y">t</b>\n  <_2nd>z</_2nd>\n</root>');
     expect(r.notes?.join(" ")).toMatch(/wrapped in <root>/);
-    expect(r.notes?.join(" ")).toMatch(/not a valid XML name/);
+    expect(r.warnings?.join(" ")).toMatch(/not a valid XML name/);
   });
 
   it("JSONL both ways", async () => {
@@ -145,7 +146,7 @@ describe("nothing changes silently", () => {
   const conv = async (s: string, o: Record<string, string>) => {
     const r = await run(s, o);
     if (!r.ok) throw new Error(r.error.message);
-    return { out: r.out as string, notes: r.notes ?? [] };
+    return { out: r.out as string, notes: r.notes ?? [], warnings: r.warnings ?? [] };
   };
   it("keeps __proto__ keys in CSV, TOML and XML output", async () => {
     expect((await conv('[{"__proto__":7,"b":1}]', { from: "json", to: "csv" })).out).toBe("__proto__,b\n7,1");
@@ -153,11 +154,11 @@ describe("nothing changes silently", () => {
     expect((await conv('{"r":{"__proto__":"x"}}', { from: "json", to: "xml" })).out).toContain("<__proto__>x</__proto__>");
   });
   it("notes numbers JSON cannot hold, duplicate keys, column clashes and renamed CSV headers", async () => {
-    expect((await conv('{"x":1e400,"z":1e-400}', { from: "json", to: "json" })).notes.join(" ")).toMatch(/infinite.*became null[\s\S]*|too small/);
-    expect((await conv("x: .inf", { from: "yaml", to: "json" })).notes.join(" ")).toContain("became null");
-    expect((await conv('{"a":1,"a":2}', { from: "json", to: "yaml" })).notes.join(" ")).toContain("duplicate key");
-    expect((await conv('{"a":{"b":1},"a.b":2}', { from: "json", to: "csv" })).notes.join(" ")).toContain("same column name");
-    expect((await conv("a,a,b\n1,2,3", { from: "csv", to: "json" })).notes.join(" ")).toContain("became “a_1”");
+    expect((await conv('{"x":1e400,"z":1e-400}', { from: "json", to: "json" })).warnings.join(" ")).toMatch(/infinite.*became null[\s\S]*|too small/);
+    expect((await conv("x: .inf", { from: "yaml", to: "json" })).warnings.join(" ")).toContain("became null");
+    expect((await conv('{"a":1,"a":2}', { from: "json", to: "yaml" })).warnings.join(" ")).toContain("duplicate key");
+    expect((await conv('{"a":{"b":1},"a.b":2}', { from: "json", to: "csv" })).warnings.join(" ")).toContain("same column name");
+    expect((await conv("a,a,b\n1,2,3", { from: "csv", to: "json" })).warnings.join(" ")).toContain("became “a_1”");
   });
   it("decodes XML character references and refuses names the parser rejects", async () => {
     expect((await conv("<a>&#169;&#x41;</a>", { from: "xml", to: "json" })).out).toContain('"©A"');

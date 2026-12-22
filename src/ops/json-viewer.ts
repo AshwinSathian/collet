@@ -106,11 +106,13 @@ export async function index(input: Data, ctx: Ctx): Promise<Result> {
   ctx.progress(0.5);
   const ix = buildIndex(text, parsed.root, ctx);
   const notes: string[] = [];
+  const warnings: string[] = [];
   if (parsed.comments || parsed.trailingCommas) notes.push("Comments and trailing commas were skipped.");
-  if (parsed.duplicates.length) notes.push(`${parsed.duplicates.length} duplicate key${parsed.duplicates.length > 1 ? "s" : ""}, first “${parsed.duplicates[0].key}” on line ${lineCol(text, parsed.duplicates[0].at).line}. Each is shown; JSON.parse would keep only the last.`);
+  if (parsed.duplicates.length) warnings.push(`${parsed.duplicates.length} duplicate key${parsed.duplicates.length > 1 ? "s" : ""}, first “${parsed.duplicates[0].key}” on line ${lineCol(text, parsed.duplicates[0].at).line}. Each is shown; JSON.parse would keep only the last.`);
   return ok("", {
     view: ix,
     notes,
+    warnings,
     stats: [
       ["Nodes", ix.n.toLocaleString()],
       ["Depth", String(parsed.depth)],

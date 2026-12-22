@@ -4,7 +4,7 @@ import { groupNames, MAX_MATCHES, replace, test, type RegexView } from "../../sr
 const run = async (text: string, o: Record<string, string>) => {
   const r = await test(text, o);
   if (!r.ok) throw new Error(r.error.message);
-  return { view: r.view as RegexView, notes: r.notes ?? [] };
+  return { view: r.view as RegexView, notes: r.notes ?? [], warnings: r.warnings ?? [] };
 };
 const err = async (o: Record<string, string>) => {
   const r = await test("x", o);
@@ -47,10 +47,10 @@ for (const flavor of ["js", "re2"]) {
       expect(view.matches[0].groups[1]).toMatchObject({ text: null, start: -1 });
     });
     it("caps the list at the limit and counts the rest", async () => {
-      const { view, notes } = await run("a".repeat(MAX_MATCHES + 5), { pattern: "a", flags: "g", flavor });
+      const { view, warnings } = await run("a".repeat(MAX_MATCHES + 5), { pattern: "a", flags: "g", flavor });
       expect(view.matches).toHaveLength(MAX_MATCHES);
       expect(view.total).toBe(MAX_MATCHES + 5);
-      expect(notes.join()).toContain(`first ${MAX_MATCHES}`);
+      expect(warnings.join()).toContain(`first ${MAX_MATCHES}`);
     });
   });
 }
@@ -66,8 +66,8 @@ describe("regex flavour differences and errors", () => {
     expect(await err({ pattern: String.raw`(a)\1`, flavor: "re2" })).toContain("RE2 has no lookaround or backreferences");
   });
   it("RE2 notes flags it does not have", async () => {
-    const { notes } = await run("a", { pattern: "a", flags: "gy", flavor: "re2" });
-    expect(notes).toContain("RE2 has no y flag; it was ignored.");
+    const { warnings } = await run("a", { pattern: "a", flags: "gy", flavor: "re2" });
+    expect(warnings).toContain("RE2 has no y flag; it was ignored.");
   });
   it("names bad patterns and flags", async () => {
     expect(await err({ pattern: "(", flavor: "js" })).toMatch(/^Unterminated group|^Missing/);

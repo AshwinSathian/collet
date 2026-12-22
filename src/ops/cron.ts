@@ -451,10 +451,11 @@ export async function explain(raw: string, o: Opts): Promise<Result> {
   }
   const { s, why, expanded } = parsed;
   const notes: string[] = [];
+  const warnings: string[] = [];
   const T = await getTemporal();
   let zone = String(o.zone ?? "").trim() || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   if (s.dialect === "aws") {
-    if (String(o.zone ?? "").trim() && zone !== "UTC") notes.push("AWS EventBridge cron rules run in UTC, so the zone setting is ignored. EventBridge Scheduler can take a zone; read the times below as UTC.");
+    if (String(o.zone ?? "").trim() && zone !== "UTC") warnings.push("AWS EventBridge cron rules run in UTC, so the zone setting is ignored. EventBridge Scheduler can take a zone; read the times below as UTC.");
     zone = "UTC";
   }
   try {
@@ -465,8 +466,8 @@ export async function explain(raw: string, o: Opts): Promise<Result> {
   const from = typeof o.now === "number" ? o.now : Date.now();
   const { runs } = await nextRuns(s, zone, from);
   if (s.dayOr) notes.push("Both day fields are set. Vixie cron runs on days that match either one, not both.");
-  if (runs.some((r) => r.flag)) notes.push("Some runs fall in a daylight-saving change. Schedulers differ: some skip a time that does not exist or run it right after the jump, and some run a repeated time twice.");
-  if (!runs.length) notes.push(s.years ? "No run in the years allowed by the year field." : "This expression never runs in the next 28 years (for example, 30 February).");
+  if (runs.some((r) => r.flag)) warnings.push("Some runs fall in a daylight-saving change. Schedulers differ: some skip a time that does not exist or run it right after the jump, and some run a repeated time twice.");
+  if (!runs.length) warnings.push(s.years ? "No run in the years allowed by the year field." : "This expression never runs in the next 28 years (for example, 30 February).");
   const reading = describeSchedule(s);
   const fieldRows: [string, string, string][] = [];
   const show = (name: string, f: Field | undefined, meaning: string) => f && fieldRows.push([name, f.text, meaning]);
@@ -492,7 +493,7 @@ export async function explain(raw: string, o: Opts): Promise<Result> {
     runs: runs.map((r) => ({ ...r, rel: relative(from, r.epochMs) })),
   };
   const text = [reading, "", ...view.runs.map((r) => `${r.local} ${r.offset}${r.flag ? ` (${r.flag === "gap" ? "in a DST gap" : "in a DST overlap"})` : ""}`)].join("\n");
-  return ok(text, { view, notes });
+  return ok(text, { view, notes, warnings });
 }
 
 export const ops: Record<string, Op> = {

@@ -19,7 +19,7 @@ describe("json.format", () => {
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.out).toBe('{\n  "a": 1,\n  "b": [\n    1,\n    2\n  ]\n}');
-      expect(r.notes?.[0]).toBe("Removed 1 comment and 2 trailing commas to make strict JSON.");
+      expect(r.warnings?.[0]).toBe("Removed 1 comment and 2 trailing commas to make strict JSON.");
     }
   });
   it("names unquoted keys and single quotes", async () => {
@@ -30,7 +30,7 @@ describe("json.format", () => {
   });
   it("flags duplicate keys", async () => {
     const r = await fmt('{"a":1,\n"a":2}');
-    expect(r.ok && r.notes?.[0]).toContain("Key “a” appears twice");
+    expect(r.ok && r.warnings?.[0]).toContain("Key “a” appears twice");
   });
   it("sorts keys and minifies", async () => {
     const r = await ops.minify.run('{"b":1,"a":{"d":1,"c":2}}', { sort: true, loose: true }, ctx);

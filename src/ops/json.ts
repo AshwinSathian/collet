@@ -9,19 +9,21 @@ export function formatJson(text: string, o: Opts, minify: boolean): Result {
     const p = parse(text, o.loose !== false);
     const out = print(p.root, { indent: minify ? "" : indentOf(o), sortKeys: o.sort === true });
     const notes: string[] = [];
+    const warnings: string[] = [];
     if (p.comments || p.trailingCommas) {
       const parts = [];
       if (p.comments) parts.push(`${p.comments} comment${p.comments > 1 ? "s" : ""}`);
       if (p.trailingCommas) parts.push(`${p.trailingCommas} trailing comma${p.trailingCommas > 1 ? "s" : ""}`);
-      notes.push(`Removed ${parts.join(" and ")} to make strict JSON.`);
+      (p.comments ? warnings : notes).push(`Removed ${parts.join(" and ")} to make strict JSON.`);
     }
     for (const d of p.duplicates.slice(0, 3)) {
       const { line } = lineCol(text, d.at);
-      notes.push(`Key “${d.key}” appears twice in one object (line ${line}). JSON.parse keeps the last one.`);
+      warnings.push(`Key “${d.key}” appears twice in one object (line ${line}). JSON.parse keeps the last one.`);
     }
     return ok(out, {
       lang: "json",
       notes,
+      warnings,
       stats: [
         ["Valid JSON", "yes"],
         ["Depth", String(p.depth)],

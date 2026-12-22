@@ -130,7 +130,8 @@ textarea.data:focus-visible, .out:focus-visible { outline-offset: -2px; }
 }
 .status .err, .field-err .err { color: var(--error); }
 .status .err::before, .field-err .err::before { content: "⚠ "; }
-.status .note { color: var(--warn); }
+.status .note { color: var(--text); }
+.status .warn { color: var(--warn); }
 .status .bug a, .field-err .bug a { color: var(--error); }
 .view { flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
 

@@ -42,7 +42,7 @@ function list(text: string): Result {
   const kinds = new Set(found.map((f) => f.label)).size;
   return ok(`${out}\n\n${MISS}`, {
     stats: [["Findings", String(found.length)], ["Kinds", String(kinds)]],
-    notes: ["Rotate any real credential that was pasted somewhere it should not have been. Removing it from the text does not revoke it."],
+    warnings: ["Rotate any real credential that was pasted somewhere it should not have been. Removing it from the text does not revoke it."],
   });
 }
 

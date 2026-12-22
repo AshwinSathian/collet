@@ -313,15 +313,17 @@ export const ops: Record<string, Op> = {
       }
       const llm = joinLlm(p.events);
       const notes: string[] = [];
+      const warnings: string[] = [];
       const last = p.events[p.events.length - 1];
-      if (last.incomplete) notes.push("The last event has no blank line after it. A browser would drop it; it is shown and marked.");
-      if (p.skipped) notes.push(`${p.skipped} block${p.skipped > 1 ? "s" : ""} had fields but no data, so a browser dispatches nothing for ${p.skipped > 1 ? "them" : "it"}.`);
+      if (last.incomplete) warnings.push("The last event has no blank line after it. A browser would drop it; it is shown and marked.");
+      if (p.skipped) warnings.push(`${p.skipped} block${p.skipped > 1 ? "s" : ""} had fields but no data, so a browser dispatches nothing for ${p.skipped > 1 ? "them" : "it"}.`);
       if (p.unknown.length) notes.push(`Ignored unknown field${p.unknown.length > 1 ? "s" : ""}: ${p.unknown.slice(0, 5).join(", ")}.`);
-      for (const e of llm?.errors ?? []) notes.push(e);
+      for (const e of llm?.errors ?? []) warnings.push(e);
       const json = p.events.filter((e) => e.json !== undefined).length;
       return ok(llm ? llm.text : p.events.map((e) => e.data).join("\n"), {
         view: { ...p, llm },
         notes,
+        warnings,
         lang: "plain",
         stats: [
           ["Events", String(p.events.length)],

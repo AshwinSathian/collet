@@ -24,6 +24,8 @@ test("sql: sample, files, Ctrl+Enter, errors and export", async ({ page }) => {
   await query.fill("WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM c WHERE i < 1500) SELECT i FROM c");
   await query.press("ControlOrMeta+Enter");
   await expect(page.locator("#sq-status")).toContainText("Showing the first 1,000 of 1,500 rows");
+  await expect(page.locator("#sq-status .warn")).toContainText("Showing the first 1,000");
+  await expect(result.locator("th")).toHaveCSS("text-align", "right");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save CSV" }).click();
   const file = await download;

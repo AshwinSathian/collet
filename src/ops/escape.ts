@@ -113,7 +113,7 @@ function htmlEscape(s: string, asciiOnly: boolean) {
   return asciiOnly ? out.replace(/[^\x00-\x7f]/gu, (c) => `&#x${hex(c.codePointAt(0)!, 1)};`) : out;
 }
 
-function htmlUnescape(s: string, notes: string[]) {
+function htmlUnescape(s: string, warnings: string[]) {
   const unknown = new Set<string>();
   const out = s.replace(/&(#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]*);?/g, (m, ref: string) => {
     if (ref[0] === "#") {
@@ -125,7 +125,7 @@ function htmlUnescape(s: string, notes: string[]) {
     if (m.endsWith(";")) unknown.add(m);
     return m;
   });
-  if (unknown.size) notes.push(`Left ${[...unknown].slice(0, 5).join(" ")} as written: Collet knows the common named entities only. Numeric references (&#233;) always work.`);
+  if (unknown.size) warnings.push(`Left ${[...unknown].slice(0, 5).join(" ")} as written: Collet knows the common named entities only. Numeric references (&#233;) always work.`);
   return out;
 }
 
@@ -241,11 +241,12 @@ function escapeText(s: string, o: Opts): Result {
   const t = (o.target as Target) ?? "json";
   const ascii = o.ascii === true;
   const notes: string[] = [];
+  const warnings: string[] = [];
   let out: string;
   switch (t) {
     case "json":
       out = jsonEscape(s, ascii);
-      if (LONE.test(s)) notes.push("A lone surrogate became \\udXXX; some JSON parsers reject it.");
+      if (LONE.test(s)) warnings.push("A lone surrogate became \\udXXX; some JSON parsers reject it.");
       break;
     case "js":
       out = jsEscape(s, ascii);
@@ -269,20 +270,21 @@ function escapeText(s: string, o: Opts): Result {
     case "sql":
       if (s.includes("\0")) return fail("The text contains a NUL character, which most databases reject in a string", { ...lineCol(s, s.indexOf("\0")) });
       out = `'${s.replace(/'/g, "''")}'`;
-      if (s.includes("\\")) notes.push("MySQL and MariaDB read \\ as an escape unless NO_BACKSLASH_ESCAPES is set: double each backslash for them.");
+      if (s.includes("\\")) warnings.push("MySQL and MariaDB read \\ as an escape unless NO_BACKSLASH_ESCAPES is set: double each backslash for them.");
       notes.push("For values from users, a parameterised query is the reliable way.");
       break;
     case "csv":
       out = /[",\r\n]|^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-      if (/^[=+\-@\t\r]/.test(s)) notes.push("Starts with = + - @, tab or CR: spreadsheet apps may run it as a formula. Prefix it with ' if it goes to Excel or Sheets.");
+      if (/^[=+\-@\t\r]/.test(s)) warnings.push("Starts with = + - @, tab or CR: spreadsheet apps may run it as a formula. Prefix it with ' if it goes to Excel or Sheets.");
       break;
   }
-  return ok(out, { notes, stats: [["Length", `${s.length} → ${out.length}`]] });
+  return ok(out, { notes, warnings, stats: [["Length", `${s.length} → ${out.length}`]] });
 }
 
 function unescapeText(s: string, o: Opts): Result {
   const t = (o.target as Target) ?? "json";
   const notes: string[] = [];
+  const warnings: string[] = [];
   try {
     let out: string;
     switch (t) {
@@ -293,7 +295,7 @@ function unescapeText(s: string, o: Opts): Result {
         out = unescapeString(s, false);
         break;
       case "html":
-        out = htmlUnescape(s, notes);
+        out = htmlUnescape(s, warnings);
         break;
       case "shell":
         out = shellUnquote(s);
@@ -309,7 +311,7 @@ function unescapeText(s: string, o: Opts): Result {
         out = quotedUnescape(s, '"', "CSV field");
         break;
     }
-    return ok(out, { notes });
+    return ok(out, { notes, warnings });
   } catch (e) {
     if (e instanceof EscError) return fail(e.message, { ...lineCol(s, e.at), hint: e.hint });
     throw e;

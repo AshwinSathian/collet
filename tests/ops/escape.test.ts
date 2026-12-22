@@ -59,7 +59,7 @@ describe("escape targets", () => {
     expect(await esc("csv", "plain")).toBe("plain");
     expect(await esc("csv", 'a,"b"')).toBe('"a,""b"""');
     const r = await ops.escape.run("=SUM(A1)", { target: "csv" }, ctx);
-    expect(r.ok && r.notes?.[0]).toContain("formula");
+    expect(r.ok && r.warnings?.[0]).toContain("formula");
   });
 });
 

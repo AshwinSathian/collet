@@ -38,9 +38,10 @@ interface Op {
 }
 ```
 
-- Return `ok(out, { lang, notes, stats, view, filename, nowrap })` or `fail(message, { line, column, hint })` from `src/core/types.ts`. Use `asText(input)` / `asBytes(input)` to accept every input form.
+- Return `ok(out, { lang, notes, warnings, stats, view, filename, nowrap })` or `fail(message, { line, column, hint })` from `src/core/types.ts`. Use `asText(input)` / `asBytes(input)` to accept every input form.
 - A thrown exception is shown as a bug in Collet. Expected problems (bad input, wrong key) must be returned with `fail`, with a message that says what is wrong, where, and what would fix it.
-- `notes` tell the person something they would otherwise miss: what a conversion dropped, a weak setting, an expired token.
+- `warnings` tell the person something they must not miss: what a conversion dropped, a weak setting, an expired token. They show in the warning colour.
+- `notes` are plain facts about the result, such as the detected format.
 - `view` carries structured data for bench views; it must survive `structuredClone`.
 - Ops run in a module worker and in Node 24 for tests. Do not use `document`, `window`, `DOMParser`, `localStorage` or CSS parsing. `crypto.subtle`, `TextEncoder`, `CompressionStream`, `Blob`, `URL` and `Intl` are fine.
 - Node 24 lacks `Uint8Array.fromBase64`/`toHex` and `Temporal`: use `src/core/bytes.ts` and `getTemporal()` from `src/core/temporal.ts`.

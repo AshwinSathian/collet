@@ -63,7 +63,7 @@ describe("jq.run", () => {
     expect(!r.ok && r.error.message).toBe('jq: Cannot index number with string ("b")');
     const partial = await jq("[1,2]", ".[] | if . == 2 then error(\"boom\") else . end");
     expect(partial.ok && partial.out).toBe("1");
-    expect(partial.ok && partial.notes?.[0]).toMatch(/Stopped early.*boom/);
+    expect(partial.ok && partial.warnings?.[0]).toMatch(/Stopped early.*boom/);
   });
 
   it("says when there is no output, and refuses empty input", async () => {
