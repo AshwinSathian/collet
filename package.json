@@ -22,7 +22,7 @@
     "test": "vitest run && playwright test",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "check": "node node_modules/typescript-native/bin/tsc --noEmit && astro check",
+    "check": "astro check && node node_modules/typescript-native/bin/tsc --noEmit",
     "deploy": "bash scripts/ship.sh",
     "smoke": "COLLET_URL=https://collet.ashwinsathian.com playwright test"
   },
