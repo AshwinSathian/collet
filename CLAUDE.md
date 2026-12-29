@@ -5,7 +5,7 @@
 - `npm run check` for types, `npx vitest run tests/ops/jwt.test.ts` for one unit file.
 - Page tests run against `dist/`, not the source: `npm run build && npx playwright test tools -g "jwt:" --project=chromium`. Without the build you test the previous one.
 - Playwright reuses whatever already answers on port 8817, including a `wrangler dev` started from another checkout. Stop it if results look stale.
-- There is no CI. `npm run check && npm run build && npm test` is the whole gate, in three browsers.
+- `npm run check && npm run build && npm test` is the whole gate, in three browsers. CI runs the same on pull requests and on `main`.
 
 ## Rules
 
@@ -16,4 +16,4 @@
 
 ## Deploying
 
-Pushing `main` deploys nothing. `npm run deploy` runs every check and then publishes to the live site; `npm run smoke` runs the page tests against it.
+Pushing `main` deploys nothing. `npm run deploy` does, without asking: it runs every check, publishes, checks that the live site serves the new build, and goes back to the previous version if it does not. If it stops, fix what it names and run it again. `npm run smoke` runs the full page tests against the live site.
