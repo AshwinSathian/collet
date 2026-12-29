@@ -44,6 +44,23 @@ test.describe("json workbench", () => {
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 
+  test("a slow connection does not use up a tool's time limit", async ({ page, context, browserName }) => {
+    test.skip(browserName === "webkit", "Playwright routes do not reach the script of a WebKit worker");
+    // Longer than every limit that a page sets itself: 5 seconds for a tool, 2 for a pattern.
+    await context.route(/\/_astro\/worker-.*\.js$/, async (r) => {
+      await new Promise((go) => setTimeout(go, 6000));
+      await r.continue();
+    });
+    await openTool(page, "/json");
+    await page.locator("#input").fill("[1]");
+    await expect(page.locator("#out-status")).toContainText("Valid JSON", { timeout: 15_000 });
+    await page.goto("/regex");
+    await expect(page.locator("#view")).not.toHaveAttribute("aria-busy", "true");
+    await page.locator("#rx-text").fill("aa");
+    await page.locator("#rx-pattern").fill("a+");
+    await expect(page.locator("#view")).toContainText("1 match", { timeout: 15_000 });
+  });
+
   test("Ctrl/Cmd+Enter copies the output", async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t: string) => ((window as unknown as { copied: string }).copied = t) } });

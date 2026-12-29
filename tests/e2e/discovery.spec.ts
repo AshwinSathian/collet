@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures";
 import { PAGES } from "./pages";
 
 test("every page has one h1, a unique title and description, and a canonical URL", async ({ page }) => {
+  test.slow(); // one visit to each of the pages, each waited out until its network is idle
   const titles = new Map<string, string>();
   for (const path of PAGES) {
     await page.goto(path);
@@ -28,6 +29,7 @@ test("every page is linked from the home page or the sitemap lists it", async ({
 });
 
 test("no two tool pages share most of their reference text", async ({ page }) => {
+  test.slow(); // as above
   const grams = new Map<string, Set<string>>();
   for (const path of PAGES.filter((p) => !p.startsWith("/docs") && p !== "/" && p !== "/pipe")) {
     await page.goto(path);

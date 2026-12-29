@@ -31,7 +31,7 @@ npm run dev        # Astro dev server on port 4360
 npm run check      # type checks
 npm run build      # static build, OG cards and service-worker stamp
 npm test           # unit tests, then page tests in Chromium, WebKit and Firefox against wrangler dev
-npm run deploy     # all of the above, then wrangler deploy
+npm run deploy     # all of the above on a clean copy of origin/main, then deploy it, check the live site and roll back if it is broken
 npm run smoke      # page tests against the live site
 node scripts/limits.mjs   # with npm run serve running: measures large inputs and writes the limits page
 ```
