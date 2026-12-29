@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures";
 import { PAGES } from "./pages";
 
 test("every page has one h1, a unique title and description, and a canonical URL", async ({ page }) => {
+  test.slow(); // one visit to each of the pages, each waited out until its network is idle
   const titles = new Map<string, string>();
   for (const path of PAGES) {
     await page.goto(path);
