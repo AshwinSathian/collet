@@ -67,7 +67,9 @@ async function settle(undone) {
 writeFileSync("dist/build.txt", build);
 wrangler("deploy", "--dry-run"); // fails here, with nothing deployed, if wrangler cannot use this build
 if (!live().id) stop("No single version has all the traffic, so there would be nothing to go back to. Finish that rollout first. Nothing was changed.");
-await (await get("/")).arrayBuffer(); // and here, if this machine cannot reach the site
+const first = await get("/"); // and here, if this machine cannot reach the site
+await first.arrayBuffer();
+if ([403, 429].includes(first.status)) stop(`${SITE} answers ${first.status} to this machine, so a deploy could not be checked and a good one would be rolled back. Nothing was changed.`);
 
 // Stopping now would leave a new version live unchecked, so from here on a signal only gets an answer.
 for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, () => console.error(`${s} ignored: this ends by itself once the live site is checked.`));
