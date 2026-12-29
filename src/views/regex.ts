@@ -80,7 +80,7 @@ export default function mount({ tool, runner, view, readOpts, onOptions }: Bench
 
   function show(r: Result, subject: string, re2: boolean) {
     // A bad pattern is reported next to the pattern, and the result pane says where to look.
-    const bad = !r.ok && r.error.hint !== "timeout" && !r.error.bug;
+    const bad = !r.ok && r.error.hint !== "timeout" && r.error.hint !== "retry" && !r.error.bug;
     pattern.input.setAttribute("aria-invalid", String(bad));
     err.replaceChildren();
     body.classList.toggle("regex-stale", !r.ok && !bad);

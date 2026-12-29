@@ -46,5 +46,4 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npx playwright install webkit
-      # One at a time: a tool stops after 5 seconds, and a crowded machine can take that long to start its worker.
-      - run: npx playwright test --project=webkit --workers=1
+      - run: npx playwright test --project=webkit
