@@ -19,5 +19,5 @@ export default defineConfig({
   ],
   webServer: remote
     ? undefined
-    : { command: `WRANGLER_HIDE_BANNER=true npx wrangler dev --port ${port} --local --log-level warn`, url: `http://localhost:${port}/robots.txt`, reuseExistingServer: true, timeout: 60_000 },
+    : { command: `WRANGLER_HIDE_BANNER=true npx wrangler dev --port ${port} --local --log-level warn`, url: `http://localhost:${port}/robots.txt`, reuseExistingServer: false, timeout: 60_000 },
 });

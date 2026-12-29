@@ -16,4 +16,4 @@
 
 ## Deploying
 
-Pushing `main` deploys nothing. `npm run deploy` does, without asking: it runs every check, publishes, checks that the live site serves the new build, and goes back to the previous version if it does not. If it stops, fix what it names and run it again. `npm run smoke` runs the full page tests against the live site.
+Pushing `main` deploys nothing. `npm run deploy` ships `origin/main`, without asking and whatever is checked out: it runs every check in a clean copy, publishes, checks that the live site serves the new build, and goes back to the previous version if it does not. If it stops, fix what it names and run it again. `npm run smoke` runs the full page tests against the live site.

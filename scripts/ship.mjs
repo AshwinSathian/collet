@@ -10,9 +10,17 @@ const PAGES = ["/", "/json", "/pipe"];
 const WAIT = Number(process.env.SHIP_WAIT ?? 2000);
 
 const wrangler = (...args) => execFileSync("npx", ["--no-install", "wrangler", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
-const live = () => JSON.parse(wrangler("deployments", "status", "--json")).versions[0].version_id;
 
 const build = randomUUID();
+const MESSAGE = `ship-${build}`; // marks this run's version, so that nobody else's is ever rolled back
+/** The live version, whether this run deployed it, and the version that was live just before it. */
+function live() {
+  const ids = JSON.parse(wrangler("deployments", "list", "--json"))
+    .sort((a, b) => Date.parse(b.created_on) - Date.parse(a.created_on))
+    .map((d) => d.versions[0].version_id);
+  const { annotations } = JSON.parse(wrangler("versions", "view", ids[0], "--json"));
+  return { id: ids[0], ours: annotations?.["workers/message"] === MESSAGE, before: ids.find((id) => id !== ids[0]) };
+}
 const get = (path) => fetch(`${SITE}${path}?${build}`, { redirect: "manual", signal: AbortSignal.timeout(15_000) });
 
 /** What is wrong with the live site, or nothing. */
@@ -30,29 +38,37 @@ async function problem() {
 }
 
 writeFileSync("dist/build.txt", build);
-const before = live(); // fails here, with nothing deployed, if there is no version to go back to
-console.log(wrangler("deploy"));
+live(); // fails here, with nothing deployed, if there is no version to go back to
+await (await get("/")).arrayBuffer(); // and here, if this machine cannot reach the site
 
-let ours, wrong;
-for (let i = 0; i < 30; i++) {
-  if (i) await sleep(WAIT);
-  try {
-    ours ??= live();
-    wrong = await problem();
-  } catch (e) {
-    wrong = e.message;
+let wrong = "the deploy command failed", unreached = false;
+try {
+  console.log(wrangler("deploy", "--message", MESSAGE));
+  for (let i = 0; i < 30; i++) {
+    if (i) await sleep(WAIT);
+    try {
+      wrong = await problem();
+      unreached = false;
+    } catch (e) {
+      wrong = `no answer from ${SITE} (${e.message})`;
+      unreached = true;
+    }
+    if (!wrong) {
+      console.log(`Live and checked: ${SITE}`);
+      process.exit(0);
+    }
   }
-  if (!wrong) {
-    console.log(`Live and checked: ${SITE}`);
-    process.exit(0);
-  }
+} catch (e) {
+  console.error(e.message);
 }
 
-console.error(`Failed after the deploy: ${wrong}.`);
-if (ours && live() !== ours) {
-  console.error("Someone else has deployed since, so nothing was rolled back.");
-} else {
-  console.error(`Rolling back. If that fails too: npx wrangler rollback ${before} --yes`);
-  console.log(wrangler("rollback", before, "--yes", "--message", "The check after the deploy failed"));
-}
+console.error(`Failed: ${wrong}.`);
+const now = live();
+const why =
+  !now.ours ? `this run did not deploy the live version, ${now.id}`
+  : unreached ? "the fault may be in the network here"
+  : "";
+if (now.ours) console.error(`To go back by hand: npx wrangler rollback ${now.before} --yes`);
+console.error(why ? `Not rolled back, because ${why}.` : "Rolling back.");
+if (!why) console.log(wrangler("rollback", now.before, "--yes", "--message", "The check after the deploy failed"));
 process.exit(1);
